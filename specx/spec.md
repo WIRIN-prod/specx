@@ -1331,7 +1331,7 @@ Review plan step 4. It names the fallback.
 
 ### ROOT-T21: Keep task worktrees in `.specx` and remove them when done
 
-- **Status:** in-review
+- **Status:** done
 - **Type:** chore
 - **Why:** The user asked that task worktrees stay in the project, under a dot folder, and are removed when the task is complete. Earlier worktrees stayed next to the repository and were never removed.
 - **Done when:** Execute creates each worktree at `.specx/<task-id>`, adds `.specx/` to `.gitignore`, and removes the worktree after the user says the task is complete.
