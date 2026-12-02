@@ -1,0 +1,179 @@
+---
+id: ROOT-P1
+title: SpecX rewrite: plan, execute, verify
+status: approved
+version: 3
+parent: ROOT
+depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
+---
+
+# ROOT-P1: SpecX rewrite: plan, execute, verify
+
+This phase replaces the current SpecX workflow. The new workflow has three commands: `plan`, `execute`, and `verify`. The current root spec and decisions remain the record of the old design.
+
+## 1. Overview
+
+SpecX helps a user build software with AI agents. The user makes the decisions. The agents do the work.
+
+The old design asks the user many questions. Strong models answer most of them correctly without help. This rewrite asks only the questions that the chosen question level requires.
+
+The rewrite uses an advisor pattern. A planning model writes the plan. A lower-tier model executes the plan. A verifier judges the result. The user chooses each model in a setting.
+
+## 2. Commands
+
+SpecX has three commands.
+
+- `/specx:plan` reads the request and the repository. It writes the phase plan. It asks questions only at the chosen question level.
+- `/specx:execute` runs one task from the plan. It uses the executor model. It stops at each gate.
+- `/specx:verify` checks one finished task. It uses the verifier model. It never edits the code.
+
+The command `explore` is removed. The skill names `explore`, `plan`, `execute`, and `review` are removed. Existing projects get a migration note in the README.
+
+## 3. Question levels
+
+A setting named `question_level` controls how many questions the plan asks. It has three values.
+
+| Level | Asks the user about | Agent decides and logs |
+|---|---|---|
+| minimal | product behavior, scope, and data storage | architecture, security, stack, packages, tests, CI, deployment |
+| balanced | product behavior, scope, architecture, data storage, security | stack, packages, tests, CI, deployment |
+| full | every big choice in the current rules | only implementation details |
+
+- The default value is `balanced`.
+- When the agent decides a choice, it writes the choice in the task's **Assumptions** with its reason.
+- The plan shows every assumption at the demo. The user can change any of them.
+- Questions that remain open stop the work until the user answers them.
+- Questions are grouped in rounds of up to four, as the current rules require.
+
+## 4. Model roles
+
+A setting named `models` sets one model for each role.
+
+| Role | Default | Used by |
+|---|---|---|
+| planner | the session model | `plan` |
+| executor | a lower-tier model | `execute` |
+| verifier | a lower-tier model | `verify` |
+
+- The planner writes the plan and its tasks. It does not write production code.
+- The executor writes code for one task only.
+- The verifier reads the result. It checks it against the task's checks. It never changes the code.
+- The verifier must be a different agent from the executor.
+- The verifier starts with no context from the planner or the executor.
+- Each role may use a different model from the other roles.
+- The user chooses each model. Where the user allows it, the agent chooses the model for a role.
+- When SpecX initializes, the user chooses a model for each role. The choice is saved in the project.
+
+## 5. Plan format
+
+The plan keeps the spec-folder tree from the current design. Each phase has one `spec.md` in its folder. The child folders hold features.
+
+Each `spec.md` contains these parts, in this order.
+
+1. Front matter with `id`, `title`, `status`, `version`, `parent`, and `depends_on`.
+2. Overview: what the phase does.
+3. Technical design: the components, the data, the interfaces, and the libraries with exact versions.
+4. Behavior: each rule as an EARS requirement, with exact error bodies and status codes.
+5. Checks: each check with its command and its expected result.
+6. Tasks: each task with its ID, its files, its checks, and its model role.
+7. Assumptions: each logged choice with its reason.
+
+All new plan text follows ASD-STE100, as rule 10 requires.
+
+- The plan uses short sentences. A procedural sentence has at most 20 words.
+- A descriptive sentence has at most 25 words.
+- Each sentence has one instruction.
+- Each requirement uses THE SYSTEM SHALL, WHEN, WHILE, WHERE, IF, or THEN.
+
+## 6. Coding guidance
+
+Every executor and verifier prompt includes a fixed coding guide. The guide sets how code is written. The guide is based on the ponytail rules.
+
+- Write the smallest change that solves the whole task.
+- Reuse code that already exists in the project.
+- Use the standard library before a new dependency.
+- Do not add an abstraction, an option, or a feature that the plan does not name.
+- Comment only the reason that the code cannot show.
+- Each new branch, loop, or parser has one test.
+- A shortcut with a known limit has a comment: `shortcut: <limit>, <when to upgrade>`.
+- Keep validation at each trust boundary. Keep error handling that prevents data loss.
+
+The guide is a copy of the ponytail skill text. The ponytail project is licensed under the MIT License, Copyright (c) 2026 DietrichGebert. The copy keeps that license notice in a `NOTICE` file in the plugin.
+
+The guide is a file in the plugin. The planner, executor, and verifier all read it.
+
+## 7. Verification
+
+The verifier works in four steps. The method follows the Anthropic article on migrating an API to Rust, where verifiers judge the work.
+
+1. The verifier reads the plan for the task. It reads no other context from the planner or the executor.
+2. The verifier validates each test case. A test case must trace to a requirement in the plan. A test case that does not trace fails validation.
+3. The verifier runs all validated test cases in a standalone agent. That agent starts with no context from the planner or the executor.
+4. The verifier reports PASS or FAIL. A FAIL names the failing test case, the file, and the line.
+
+- A fix needs a new test that fails on the old code and passes on the new code.
+- A FAIL returns the task to the executor. A PASS allows the demo.
+- Each recurring error is recorded as a rule, a test, or a lint, so the same error does not return.
+
+## 8. Guard hook
+
+The guard hook stays. It keeps the current rules.
+
+- It denies edits outside the task's scope file.
+- It asks before a merge or a history rewrite.
+- It denies `pkill` and `killall` in linked SpecX worktrees.
+
+The hook is checked by `guard_test.py` in CI, as today.
+
+## 9. Migration
+
+- The plugin version becomes 1.0.0. The version change is a major change, because the commands change.
+- The README is rewritten for the three commands.
+- The `specx/` record of this repository is migrated after the rewrite is approved. Its decisions keep their IDs.
+
+## 10. Open questions
+
+Answers from the user, 2026-12-02:
+
+1. Copy the ponytail text into SpecX. Answered in section 6.
+3. The verifier validates the test cases, then runs them all in a standalone agent with no context from the planner or the executor. Answered in section 7.
+4. The user chooses each model, or the agent chooses where the user allows it. Answered in section 4. The default model names stay open until the user names them.
+
+2. `minimal` asks about data storage. Answered in section 3, 2026-12-02.
+4a. The user chooses the model for each role when SpecX initializes. Answered in section 4, 2026-12-02.
+
+No open questions remain in this spec.
+
+## 11. Tasks
+
+The user approved the task list and every milestone, 2026-12-02. The tasks below are `todo`.
+
+| ID | Milestone | Goal | Status |
+|---|---|---|---|
+| ROOT-P1-M1 | 1 | Read the question level and model settings | todo |
+| ROOT-P1-M2 | 2 | Add the coding guide and its NOTICE file | todo |
+| ROOT-P1-M3 | 3 | Write the `plan` command and the plan template | todo |
+| ROOT-P1-M4 | 4 | Write the `execute` command for one task | todo |
+| ROOT-P1-M5 | 5 | Write the `verify` command with the standalone agent | todo |
+| ROOT-P1-M6 | 6 | Remove the old commands, migrate, and release 1.0.0 | todo |
+
+### Milestone 1 detail: ROOT-P1-M1
+
+- **Scope:** a Python module that reads and checks the SpecX settings file. No skill changes in this milestone.
+- **Settings file:** `specx/settings.json` in the project. Init writes it in a later milestone.
+- **Keys:**
+  - `question_level`: a string. Allowed values: `minimal`, `balanced`, `full`.
+  - `models`: an object with three keys: `planner`, `executor`, `verifier`. Each value is a non-empty string. Each key is required. There is no default model.
+- **Module:** `plugins/specx/scripts/settings.py`. It uses the standard library only. It provides `load_settings(path)`. It returns an object with `question_level`, `planner`, `executor`, and `verifier`.
+- **Errors:** `load_settings` raises `SettingsError` with exactly one of these messages.
+  1. File missing: `SpecX settings not found at <path>. Run SpecX init.`
+  2. Invalid JSON: `SpecX settings are not valid JSON: <parser message>`
+  3. Bad level: `question_level must be minimal, balanced, or full.`
+  4. Missing model key: `models.<role> is required.`
+  5. Empty model value: `models.<role> must not be empty.`
+- **Test:** `plugins/specx/scripts/settings_test.py`, run with `python3 -m unittest`. It has one test per error and one test for a valid file. Each error test fails before the module exists or before the check is added.
+- **CI:** the test runs in the existing CI workflow.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.18.
+- **Files:** `plugins/specx/scripts/settings.py`, `plugins/specx/scripts/settings_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.

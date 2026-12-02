@@ -4,10 +4,12 @@ Where the project stands, for the user to read at a glance. The main session upd
 
 ## Now
 
-ROOT-T8 (rule 10: ASD-STE100) merged in [#5](https://github.com/WIRIN-prod/specx/pull/5). The plugin version is 0.5.4. ROOT-T5, the sample run in [specx-example](https://github.com/WIRIN-prod/specx-example), is done. Its NOTES phase merged as [pull request #1](https://github.com/WIRIN-prod/specx-example/pull/1). The findings report is [2026-11-19-ROOT-T11.md](_reviews/2026-11-19-ROOT-T11.md), after [2026-11-18-ROOT-T5.md](_reviews/2026-11-18-ROOT-T5.md). Your answers to the eight decisions ROOT-D35 to D42 are recorded. Seventeen findings map to twelve draft tasks (ROOT-T9 to T20). Finding F12 was already fixed in ROOT-T8. The spec is approved as version 14. The user approved every remaining task. ROOT-T11 merged in [#8](https://github.com/WIRIN-prod/specx/pull/8). ROOT-T12 merged in [#9](https://github.com/WIRIN-prod/specx/pull/9). ROOT-T13 merged in [#10](https://github.com/WIRIN-prod/specx/pull/10). ROOT-T14 merged in [#11](https://github.com/WIRIN-prod/specx/pull/11). ROOT-T15 merged in [#12](https://github.com/WIRIN-prod/specx/pull/12). ROOT-T16 merged in [#13](https://github.com/WIRIN-prod/specx/pull/13) with a Milestones table in the root spec. Two open points remain: which copy of a milestone is the record, and what "first-phase" means.
+ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull/18). ROOT-T8 (rule 10: ASD-STE100) merged in [#5](https://github.com/WIRIN-prod/specx/pull/5). The plugin version is 0.5.4. ROOT-T5, the sample run in [specx-example](https://github.com/WIRIN-prod/specx-example), is done. Its NOTES phase merged as [pull request #1](https://github.com/WIRIN-prod/specx-example/pull/1). The findings report is [2026-11-19-ROOT-T11.md](_reviews/2026-11-19-ROOT-T11.md), after [2026-11-18-ROOT-T5.md](_reviews/2026-11-18-ROOT-T5.md). Your answers to the eight decisions ROOT-D35 to D42 are recorded. Seventeen findings map to twelve draft tasks (ROOT-T9 to T20). Finding F12 was already fixed in ROOT-T8. The spec is approved as version 14. The user approved every remaining task. ROOT-T11 merged in [#8](https://github.com/WIRIN-prod/specx/pull/8). ROOT-T12 merged in [#9](https://github.com/WIRIN-prod/specx/pull/9). ROOT-T13 merged in [#10](https://github.com/WIRIN-prod/specx/pull/10). ROOT-T14 merged in [#11](https://github.com/WIRIN-prod/specx/pull/11). ROOT-T15 merged in [#12](https://github.com/WIRIN-prod/specx/pull/12). ROOT-T16 merged in [#13](https://github.com/WIRIN-prod/specx/pull/13) with a Milestones table in the root spec. Two open points remain: which copy of a milestone is the record, and what "first-phase" means.
 
 ## Waiting on you
 
+Nothing. The rewrite spec ROOT-P1 is approved as version 3 (ROOT-D52). Its six milestones are `todo`. The next step is to write build-ready detail for milestone 1 before its build starts.
+- Decide whether to replace the `/home/w1` paths in `_reviews/2026-11-07-ROOT-T4.md`, `2026-11-18-ROOT-T9.md`, and `2026-11-18-ROOT-T10.md` with repo-relative paths (ROOT-T6 done-when).
 - Decide whether a 204 response with no body passes the literal-body check (ROOT-T10 item 1).
 - Decide whether to change the spec template's error section (ROOT-T10 finding F6).
 - Decide what execute does when no candidate main branch exists (ROOT-T13 open point).
@@ -20,7 +22,7 @@ SpecX itself has no stages or phases yet; its work is tracked as single items.
 | Stage | Phase | Milestone | Progress | Version |
 |---|---|---|---|---|
 | — | — | ROOT-T3 | done | 0.5.1 |
-| Ongoing | — | ROOT-T4 to T7 | T4 done; T5 in progress; T6 in progress; T7 todo; T8 done | 0.6.0 planned |
+| Ongoing | — | ROOT-T4 to T7 | T4 done; T5 in progress; T6 done; T7 todo; T8 done | 0.6.0 planned |
 | Ongoing | — | ROOT-T9 to T20 | ROOT-T9 to T20 done | 0.6.x planned |
 
 ## Assumptions to check
