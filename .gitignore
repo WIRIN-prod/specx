@@ -2,6 +2,9 @@
 .DS_Store
 graphify-out/
 
+# SpecX task worktrees (execute creates them here and removes them when done)
+.specx/
+
 # specX secrets and scratch
 .env
 

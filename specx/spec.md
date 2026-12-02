@@ -230,7 +230,7 @@ None.
 
 ### ROOT-D4: Worktree location
 
-- **Status:** answered (2026-10-26)
+- **Status:** superseded by ROOT-D59 (2026-12-02)
 - **Question:** Where are task worktrees created?
 - **Answer:** "Next to the repository by default; the user can suggest another location." (user, 2026-10-26)
 
@@ -645,6 +645,14 @@ None.
 - **Answer:** "We can merge everything into one skill file, we can still use the / commands for everything and skills can be used to install the skill file and for plugin the skill ask the agent to add it or install it from our repo". (user, 2026-12-02). The agent reads this as: one self-contained `SKILL.md` holds every mode. The slash commands stay. The skill tells the agent how to install the plugin from the repository.
 - **Supersedes:** ROOT-D57 (Plugin only) for packaging.
 - **Affects:** ROOT-P1, milestone 8
+
+### ROOT-D59: Task worktree location and cleanup
+
+- **Status:** answered (2026-12-02)
+- **Question:** Where are task worktrees created, and when are they removed?
+- **Answer:** "the specx folder should be created in the same codebase folder under a . folder which can them be deleted ones it is completed instead of creating them and never cleaning them up" (user, 2026-12-02). The agent reads this as: each task worktree is created at `.specx/<task-id>` in the project root. Execute adds `.specx/` to `.gitignore`. Execute removes the worktree with `git worktree remove` after the task is complete, without `--force`.
+- **Supersedes:** ROOT-D4 (worktree location)
+- **Affects:** ROOT-P1 (milestones 4 and 5), ROOT-T21
 
 ## 10. Tasks
 
@@ -1321,6 +1329,31 @@ Review plan step 4. It names the fallback.
 - 2026-11-19: the user approved the pull request: \"yes\". It merged as [#17](https://github.com/WIRIN-prod/specx/pull/17). CI passed.
 
 
+### ROOT-T21: Keep task worktrees in `.specx` and remove them when done
+
+- **Status:** in-review
+- **Type:** chore
+- **Why:** The user asked that task worktrees stay in the project, under a dot folder, and are removed when the task is complete. Earlier worktrees stayed next to the repository and were never removed.
+- **Done when:** Execute creates each worktree at `.specx/<task-id>`, adds `.specx/` to `.gitignore`, and removes the worktree after the user says the task is complete.
+- **Milestone:** —
+- **Parent:** None
+- **Depends on:** None
+- **Covers:** None: skill text.
+- **Decisions:** ROOT-D59
+- **Files:** `plugins/specx/skills/specx/SKILL.md`, `specx/rewrite/spec.md`, `specx/spec.md`, `specx/TASKS.md`, `specx/STATUS.md`, `.gitignore`, `plugins/specx/.claude-plugin/plugin.json`
+- **Model:** small, because the change is skill text and one ignore line
+- **Branch / worktree / PR:** — / main checkout / — (edited in place, not committed)
+- **Assumptions:** Execute adds `.specx/` to `.gitignore` when it is missing. A worktree inside the repository shows as an untracked folder otherwise.
+
+**Steps**
+
+1. Change execute step 3 to create the worktree at `.specx/<task-id>`.
+2. Add the `.specx/` line to `.gitignore` when it is missing.
+3. Add execute step 9: remove the worktree after the user says the task is complete.
+4. Bump the plugin version to 1.0.2.
+
+- 2026-12-02: the user said: "these need a change the specx folder should be created in the same codebase folder under a . folder which can them be deleted ones it is completed instead of creating them and never cleaning them up". The agent recorded this as ROOT-D59.
+
 ## 10. Write in Simplified Technical English
 
 - Write all new and changed text in SpecX documents in ASD-STE100 Simplified Technical English. This includes specs, `TASKS.md`, `STATUS.md`, review reports, and these rules. Old text changes only when you edit it.
@@ -1378,5 +1411,6 @@ Review plan step 4. It names the fallback.
 | 12 | 2026-11-08 | Rule 10: write SpecX documents in ASD-STE100 (ROOT-D34, ROOT-T8) | user |
 | 13 | 2026-11-08 | Rule 10: text in table cells follows STE; EARS keywords are technical terms (review F1) | user |
 | 14 | 2026-11-18 | Fixes from the ROOT-T5 findings: decisions ROOT-D35 to D42, tasks ROOT-T9 to T20 | user, "yes" |
+| 15 | 2026-12-02 | Task worktrees move to `.specx/<task-id>` and are removed when complete (ROOT-D59, ROOT-T21) | user, "the specx folder should be created in the same codebase folder" |
 
 - 2026-10-29: implemented Explore and synchronized the four-command docs; redaction/read-only review and structural validations passed, including manifest JSON, skill inventory/frontmatter, synchronized rules, docs, and spec/task consistency. No project test suite was run.
