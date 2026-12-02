@@ -18,10 +18,12 @@ Plan writes one spec for one phase. It writes no application code. Write all tex
 1. Run this command from the project root:
 
    ```bash
-   python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings; print(settings.load_settings('specx/settings.json'))"
+   python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+try: print(s.load_settings('specx/settings.json'))
+except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
    ```
 
-2. If the command shows a `SettingsError`, show the error text and stop.
+2. If the command exits with status 1, show its error text and stop.
 3. Read `question_level` from the output. Its value is `minimal`, `balanced`, or `full`.
 
 ## 3. Ask questions at the set level
