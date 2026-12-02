@@ -47,6 +47,31 @@ class LoadSettingsTest(unittest.TestCase):
             str(cm.exception).startswith("SpecX settings are not valid JSON: ")
         )
 
+    def test_path_is_directory(self):
+        os.mkdir(self.path)
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(
+            str(cm.exception),
+            f"SpecX settings not found at {self.path}. Run SpecX init.",
+        )
+
+    def test_invalid_utf8(self):
+        with open(self.path, "wb") as f:
+            f.write(b"\xff\xfe{}")
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertTrue(
+            str(cm.exception).startswith("SpecX settings are not valid JSON: ")
+        )
+
+    def test_model_not_string(self):
+        models = dict(MODELS, executor=5)
+        self.write_json({"question_level": "full", "models": models})
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(str(cm.exception), "models.executor must be a string.")
+
     def test_top_level_not_object(self):
         self.write_json([{"question_level": "full", "models": MODELS}])
         with self.assertRaises(SettingsError) as cm:

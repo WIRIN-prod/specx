@@ -24,7 +24,7 @@ def load_settings(path):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except json.JSONDecodeError as e:
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise SettingsError(f"SpecX settings are not valid JSON: {e}")
 
     if not isinstance(data, dict):
@@ -41,7 +41,9 @@ def load_settings(path):
     for role in ROLES:
         if role not in models:
             raise SettingsError(f"models.{role} is required.")
-        if not isinstance(models[role], str) or not models[role].strip():
+        if not isinstance(models[role], str):
+            raise SettingsError(f"models.{role} must be a string.")
+        if not models[role].strip():
             raise SettingsError(f"models.{role} must not be empty.")
 
     return Settings(level, models["planner"], models["executor"], models["verifier"])
