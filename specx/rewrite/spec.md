@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 8
+version: 9
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -233,5 +233,79 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.21 to 0.5.22.
 - **Files:** `plugins/specx/skills/execute-v1/SKILL.md`, `plugins/specx/scripts/execute_v1_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 5 detail: ROOT-P1-M5
+
+- **Scope:** the `verify` command. It checks one finished task with a standalone verifier. It never changes code and never commits.
+- **Naming:** `plugins/specx/skills/verify-v1/SKILL.md`, command `/specx:verify-v1`, until milestone 7. This follows ROOT-D56.
+- **Steps, in order:**
+  1. Load the settings with `load_settings`. Run this command from the project root:
+
+     ```bash
+     python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+     try: print(s.load_settings('specx/settings.json'))
+     except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
+     ```
+
+     If the command exits with status 1, show its error text.
+     If the command exits with status 1, stop.
+     Read the `verifier` value in the output. It is `models.verifier`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `in-progress` or `in-review`. Show the reason. Find the task worktree path. It is `../specx-<task-id>`.
+  3. Read the **Behavior** and **Checks** parts of the plan's `spec.md`. List each test case from the **Checks** part. Find the one requirement in **Behavior** that each test case traces to. If a test case does not trace to one requirement, show each such test case. If a test case does not trace to one requirement, stop.
+  4. Start one verifier subagent in a standalone context. Set its model to the value of `models.verifier`. Its prompt holds only the **Behavior** part, the validated test cases, and the worktree path. Do not add any text from the planner or the executor.
+  5. Tell the verifier to run every validated test case in the worktree. Tell it to record the exact output and the exit code of each test case. Tell it to never edit a file.
+  6. Tell the verifier to report PASS or FAIL for each test case. Tell it to name the test case, the file, and the line of each FAIL.
+  7. Show the report to the user. A PASS allows the demo. A FAIL returns the task to the executor. Do not change the task status. Do not commit. Do not merge.
+- **Test:** `plugins/specx/scripts/verify_v1_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The skill has the seven step headings or numbered steps, in order.
+  2. The skill contains `load_settings`, `models.verifier`, and `standalone`.
+  3. The skill does not contain `git commit`, `git merge`, or `gh pr merge`.
+- **Check order:** each test fails before the skill exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.22 to 0.5.23.
+- **Files:** `plugins/specx/skills/verify-v1/SKILL.md`, `plugins/specx/scripts/verify_v1_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 6 detail: ROOT-P1-M6
+
+- **Scope:** the `init` command. The user chooses a model for each role and a question level. The command saves `specx/settings.json`. No other files are written.
+- **Naming:** `plugins/specx/skills/init/SKILL.md`, command `/specx:init`. No old command uses this name.
+- **Steps, in order:**
+  1. Check whether `specx/settings.json` exists. If it exists, show its path to the user. Ask the user whether to replace it. Stop if the user does not choose replace.
+  2. Ask the user one question round with four questions. Question 1 sets `models.planner`. Question 2 sets `models.executor`. Question 3 sets `models.verifier`. Question 4 sets `question_level`, with the options minimal, balanced (recommended), or full.
+  3. Check that each model answer is a non-empty string. If an answer is empty, ask the user again for that answer.
+  4. Write `specx/settings.json` with this shape: `{"question_level": <level>, "models": {"planner": <model>, "executor": <model>, "verifier": <model>}}`.
+  5. Run `load_settings` on the file with this command, from the project root. If the command exits with status 1, show its error text. Stop.
+
+     ```bash
+     python3 -B -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+     try: print(s.load_settings('specx/settings.json'))
+     except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
+     ```
+
+  6. Show the saved settings to the user. Show the `question_level` value and each value in `models`.
+- **Test:** `plugins/specx/scripts/init_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The skill has the six steps, in order.
+  2. The skill contains `load_settings`, `models`, `question_level`, and `balanced`.
+  3. The skill contains the words `replace` and `specx/settings.json`.
+- **Check order:** each test fails before the skill exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.23 to 0.5.24.
+- **Files:** `plugins/specx/skills/init/SKILL.md`, `plugins/specx/scripts/init_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 7 detail: ROOT-P1-M7
+
+- **Scope:** remove the old commands, rename the new skills to their final names, update the README, and set version 1.0.0.
+- **Removed:** `plugins/specx/skills/explore/`, `plugins/specx/skills/plan/`, `plugins/specx/skills/execute/`, `plugins/specx/skills/review/`. These are the old commands, removed by ROOT-D45. The directories `plan` and `execute` are reused by the renamed skills.
+- **Renamed:** `skills/plan-v1/` to `skills/plan/`, `skills/execute-v1/` to `skills/execute/`, `skills/verify-v1/` to `skills/verify/`. The `name:` in each `SKILL.md` front matter changes to match. Each test file that names an old path changes to the new path.
+- **README:** rewritten for the three commands `plan`, `execute`, and `verify`, and for `init`. It has a migration note for projects from version 0.x: run `/specx:init` and then `/specx:plan`.
+- **Test:** `plugins/specx/scripts/release_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The directories `explore` and `review` do not exist under `plugins/specx/skills`.
+  2. The three new skill directories exist, and each `SKILL.md` front matter `name` matches its directory.
+  3. `plugin.json` version is `1.0.0`.
+- **Check order:** each test fails before the change is made.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test. The earlier steps are updated to the new paths. The skill front matter check runs for `plan`, `execute`, `verify`, and `init`.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.24 to 1.0.0.
+- **Not in this milestone:** the release tag, GitHub release notes, and making the repository public. These need the user's explicit confirmation.
+- **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file, `plugins/specx/templates/RULES.md`, `specx/RULES.md`, `plugins/specx/templates/specx/spec.md`.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.

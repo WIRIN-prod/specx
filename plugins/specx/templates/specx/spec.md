@@ -13,7 +13,7 @@ The root spec. Everything here applies to every spec in this tree. The format is
 
 ## 1. Overview
 
-**Purpose:** Not written yet. Run `/specx:explore` and ask it to write the framework, or run `/specx:plan`.
+**Purpose:** Not written yet. Run `/specx:plan` to write it.
 
 **In scope:** None yet.
 
