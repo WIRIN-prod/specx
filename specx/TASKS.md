@@ -32,4 +32,5 @@ Statuses: `draft` → `todo` → `in-progress` → `in-review` → `done`, plus 
 | ROOT-P1-M4 | Write the `execute` command for one task | feature | 4 | [ROOT-P1](rewrite/spec.md) | done | ROOT-P1 | ROOT-P1-M3 | [#22](https://github.com/WIRIN-prod/specx/pull/22) |
 | ROOT-P1-M5 | Write the `verify` command with the standalone agent | feature | 5 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | ROOT-P1-M4 | — |
 | ROOT-P1-M6 | Write `specx init`: the user chooses the model for each role | feature | 6 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | ROOT-P1-M5 | — |
-| ROOT-P1-M7 | Remove the old commands, migrate, and release 1.0.0 | chore | 7 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | ROOT-P1-M6 | — |
+| ROOT-P1-M7 | Remove the old commands, migrate, and release 1.0.0 | chore | 7 | [ROOT-P1](rewrite/spec.md) | done | ROOT-P1 | ROOT-P1-M6 | [#23](https://github.com/WIRIN-prod/specx/pull/23) |
+| ROOT-P1-M8 | Merge the skills into one skill file, keep the slash commands, and add install steps | feature | 8 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | ROOT-P1-M7 | — |

@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 9
+version: 10
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -156,7 +156,8 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 | ROOT-P1-M4 | 4 | Write the `execute` command for one task | todo |
 | ROOT-P1-M5 | 5 | Write the `verify` command with the standalone agent | todo |
 | ROOT-P1-M6 | 6 | Write `specx init`: the user chooses the model for each role and saves `specx/settings.json` | todo |
-| ROOT-P1-M7 | 7 | Remove the old commands, migrate, and release 1.0.0 | todo |
+| ROOT-P1-M7 | 7 | Remove the old commands, migrate, and release 1.0.0 | done |
+| ROOT-P1-M8 | 8 | Merge the skills into one skill file, keep the slash commands, and add install steps | todo |
 
 ### Milestone 1 detail: ROOT-P1-M1
 
@@ -306,6 +307,32 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test. The earlier steps are updated to the new paths. The skill front matter check runs for `plan`, `execute`, `verify`, and `init`.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.24 to 1.0.0.
 - **Not in this milestone:** the release tag, GitHub release notes, and making the repository public. These need the user's explicit confirmation.
+
+### Milestone 8 detail: ROOT-P1-M8 (packaging, ROOT-D58)
+
+- **Scope:** one self-contained skill file for the whole workflow, the slash commands kept, and an install section. The skill holds all modes. It refers to no other file in the repository.
+- **Skill file:** `plugins/specx/skills/specx/SKILL.md` (new, the single source). It has these sections, in order:
+  1. Overview: what SpecX does, and that the user decides and the agent executes.
+  2. Install: how to install the skill with `npx skills add WIRIN-prod/specx --skill specx`, and how to install the plugin with `/plugin marketplace add WIRIN-prod/specx` and `/plugin install specx@specx-marketplace`. For the plugin, the agent adds or installs it from this repository when the user asks.
+  3. Settings: a shell command that reads `specx/settings.json`, checks it, and prints its values or its error text. The command is the inline Python from the current `settings.py`, with the same messages.
+  4. Init: the six steps of the milestone 6 init detail.
+  5. Plan: thirteen steps in four parts: read the rules, load the settings, ask the questions, write the plan. It uses the template in section 7.
+  6. Execute: the eight steps of the milestone 4 execute detail.
+  7. Plan template: the template from `plugins/specx/templates/specx/PLAN_TEMPLATE.md`, copied in full.
+  8. Verify: the seven steps of the milestone 5 verify detail.
+  9. Coding guide: the ponytail text from `plugins/specx/guides/coding.md`, copied in full, with its MIT notice line.
+- **Slash commands:** the plugin keeps `/specx:plan`, `/specx:execute`, `/specx:verify`, and `/specx:init`. Each is a file in `plugins/specx/commands/`. Each file tells the agent to follow the matching section of the specx skill in this plugin, `plugins/specx/skills/specx/SKILL.md`, and it passes `$ARGUMENTS` to that section.
+- **Removed:** `plugins/specx/skills/`, `plugins/specx/guides/`, `plugins/specx/scripts/settings.py`, `plugins/specx/templates/specx/PLAN_TEMPLATE.md`. Their content moves into `skills/specx/SKILL.md`. The tests move to check the single file.
+- **Plugin manifest:** `plugins/specx/.claude-plugin/plugin.json` moves from 1.0.0 to 1.0.1. `npx skills` finds the skill at `plugins/specx/skills/specx`.
+- **Tests:** `plugins/specx/scripts/specx_skill_test.py`, run with `python3 -m unittest`. It has four tests:
+  1. The skill file has the nine section headings, in order.
+  2. The skill file contains none of these strings: `plugins/`, `${CLAUDE_PLUGIN_ROOT}`, `skills/`, `settings.py`, `templates/`, `guides/`.
+  3. The settings shell command in the skill runs against a valid file and prints the values, and against an invalid file and exits with status 1 and the error text.
+  4. The skill file has no sentence with more than 25 words. Each step line in sections 3, 4, 5, 6, and 8 has no " and " and no " then ". Each such step line has at most one sentence. A sentence ends with "." followed by a space or the line end. Code spans are ignored. The word THEN appears only in an EARS requirement.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test. The old tests for removed files are removed, and their CI steps are removed with them.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 1.0.0 to 1.0.1.
+- **Note:** the tag `v1.0.0` already exists. The release of this change is a new tag, and it is not made without the user's confirmation.
+- **Files:** `plugins/specx/skills/specx/SKILL.md`, `plugins/specx/commands/plan.md`, `plugins/specx/commands/execute.md`, `plugins/specx/commands/verify.md`, `plugins/specx/commands/init.md`, `plugins/specx/scripts/specx_skill_test.py`, `plugins/specx/.claude-plugin/plugin.json`, `.github/workflows/ci.yml`, and the removed files listed above.
 - **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file, `plugins/specx/templates/RULES.md`, `specx/RULES.md`, `plugins/specx/templates/specx/spec.md`.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
