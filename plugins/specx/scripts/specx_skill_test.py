@@ -54,6 +54,13 @@ def code_blocks(text):
     return [(s, lang, "\n".join(body)) for s, lang, body in blocks]
 
 
+def sentence_count(line):
+    """Count sentences in a step line: a "." followed by a space or the line end."""
+    text = re.sub(r"^\s*(\d+\.|-)\s+", "", line)
+    text = re.sub(r"`[^`]*`", "", text).replace("`", "")
+    return len(re.findall(r"\.(?=\s|$)", text))
+
+
 def prose(text):
     """Return (section, line) for each line outside fenced blocks."""
     section, in_code, out = 0, False, []
@@ -126,6 +133,7 @@ class SpecxSkillTest(unittest.TestCase):
             if section in PROCEDURAL_SECTIONS and re.match(r"^\s*(\d+\.|-)\s", line):
                 self.assertNotIn(" and ", f" {line} ", line)
                 self.assertNotIn(" then ", f" {line} ", line)
+                self.assertLessEqual(sentence_count(line), 1, line)
                 if re.search(r"\bTHEN\b", line):
                     self.assertIn("THE SYSTEM SHALL", line, line)
 

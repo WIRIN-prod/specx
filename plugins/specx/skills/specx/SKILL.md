@@ -84,7 +84,8 @@ Init writes only `specx/settings.json`.
    - Executor model: the model for `execute`.
    - Verifier model: the model for `verify`.
    - Question level: `minimal`, `balanced` (recommended), or `full`.
-3. Check each model answer. Each answer must be a non-empty string.
+3. Check each model answer.
+   - Each answer must be a non-empty string.
    - If an answer is empty, ask the user again for that answer.
 4. Write `specx/settings.json` with the answers, in this shape:
 
@@ -93,7 +94,8 @@ Init writes only `specx/settings.json`.
    ```
 
 5. Run the command in section 3 from the project root.
-   - If the command exits with status 1, show its error text. Stop.
+   - If the command exits with status 1, show its error text.
+      - Stop.
 6. Show the saved settings to the user.
    - Show the `question_level` value.
    - Show each value in `models`.
@@ -104,15 +106,20 @@ Plan writes one spec for one phase. It writes no application code.
 
 ### Read the rules
 
-1. Read `specx/RULES.md`. Follow it for every step below.
-2. Read `specx/spec.md`. Read every parent `spec.md` down to the target folder.
-3. Ask the user for the target spec path if it is not clear. Do not overwrite an existing `spec.md`.
+1. Read `specx/RULES.md`.
+   - Follow it for every step below.
+2. Read `specx/spec.md`.
+   - Read every parent `spec.md` down to the target folder.
+3. Ask the user for the target spec path if it is not clear.
+   - Do not overwrite an existing `spec.md`.
 
 ### Load the settings
 
 4. Run the command in section 3 from the project root.
-   - If the command exits with status 1, show its error text. Stop.
-   - Read the `question_level` line from the output. Its value is `minimal`, `balanced`, or `full`.
+   - If the command exits with status 1, show its error text.
+      - Stop.
+   - Read the `question_level` line from the output.
+      - Its value is `minimal`, `balanced`, or `full`.
 
 ### Ask the questions
 
@@ -121,16 +128,21 @@ Plan writes one spec for one phase. It writes no application code.
    - `balanced`: product behavior, scope, architecture, data storage, security.
    - `full`: every big choice in the rules.
 6. Group the questions in rounds of up to four.
-7. Decide every other choice yourself. Write each one in the Assumptions part with its reason.
+7. Decide every other choice yourself.
+   - Write each one in the Assumptions part with its reason.
 8. Stop the work until the user answers each open question.
 
 ### Write the plan
 
 9. Copy the template in section 7 to the target `spec.md`.
-10. Replace each `{{...}}` value in the front matter. Set `status` to `draft`.
-11. Replace each placeholder line with the spec text. Keep the six parts in their order.
-12. Write each rule as an EARS requirement. Use THE SYSTEM SHALL, WHEN, WHILE, WHERE, IF, or THEN.
-13. Keep every sentence short. Use one instruction in each sentence.
+10. Replace each `{{...}}` value in the front matter.
+   - Set `status` to `draft`.
+11. Replace each placeholder line with the spec text.
+   - Keep the six parts in their order.
+12. Write each rule as an EARS requirement.
+   - Use THE SYSTEM SHALL, WHEN, WHILE, WHERE, IF, or THEN.
+13. Keep every sentence short.
+   - Use one instruction in each sentence.
 
 ## 6. Execute
 
@@ -138,17 +150,23 @@ Execute builds one task from an approved plan. It commits the result on the task
 It does not verify the result. It never pushes and never merges.
 
 1. Run the command in section 3 from the project root.
-   - If the command exits with status 1, show its error text. Stop.
-   - Read the `executor` line from the output. Its value is `models.executor`.
-2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`.
-   - Stop if the status is not `todo` or `in-progress`. Show the reason.
+   - If the command exits with status 1, show its error text.
+      - Stop.
+   - Read the `executor` line from the output.
+      - Its value is `models.executor`.
+2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`.
+   - Its row is in `specx/TASKS.md`.
+   - Stop if the status is not `todo` or `in-progress`.
+      - Show the reason.
    - Check that the user approved the preview of this task.
-   - If the approval is not recorded, stop. Ask the user.
+   - If the approval is not recorded, stop.
+      - Ask the user.
    - Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`.
    - Set the task status to `in-progress` in its row in `specx/TASKS.md`.
    - Show the status change to the user.
 3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`.
-   Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
+   - Base it on the delivery branch that the user names.
+   - Ask the user for the delivery branch if it is not clear.
 4. Start one executor subagent in that worktree.
    - Set its model to the value of `models.executor`.
    - Put the task text in its prompt.
@@ -161,18 +179,24 @@ It does not verify the result. It never pushes and never merges.
    - Tell the executor to report the need.
    - Run `git status --porcelain` in the worktree.
    - Compare each changed path with the files list.
-   - If a changed path is not in the list, stop. Show the reason.
+   - If a changed path is not in the list, stop.
+      - Show the reason.
 6. Run each check from the task.
    - Record the exact output of each check.
    - Record the exit code of each check.
    - If a check fails, show its output.
-   - If a check fails, stop. Do not commit.
-7. Stage only the files in the task files list. Commit them with the task ID first in the message, for example `<task-id>: <task goal>`. Do not push. Do not merge.
+   - If a check fails, stop.
+      - Do not commit.
+7. Stage only the files in the task files list.
+   - Commit them with the task ID first in the message, for example `<task-id>: <task goal>`.
+   - Do not push.
+   - Do not merge.
 8. Show the result to the user.
    - Show the commit hash.
    - Show the check results.
    - Show the worktree path.
-   - Wait for the user. Do not start another task.
+   - Wait for the user.
+   - Do not start another task.
 
 ## 7. Plan template
 
@@ -219,16 +243,22 @@ Verify checks one finished task. It uses the verifier model from the settings.
 It never changes code.
 
 1. Run the command in section 3 from the project root.
-   - If the command exits with status 1, show its error text. Stop.
-   - Read the `verifier` line from the output. Its value is `models.verifier`.
-2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`.
-   - Stop if the status is not `in-progress` or `in-review`. Show the reason.
-   - Find the task worktree path. It is `../specx-<task-id>`.
+   - If the command exits with status 1, show its error text.
+      - Stop.
+   - Read the `verifier` line from the output.
+      - Its value is `models.verifier`.
+2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`.
+   - Its row is in `specx/TASKS.md`.
+   - Stop if the status is not `in-progress` or `in-review`.
+      - Show the reason.
+   - Find the task worktree path.
+      - It is `../specx-<task-id>`.
 3. Read the **Behavior** part of the plan's `spec.md`.
    - Read the **Checks** part of the same file.
    - List each test case from the **Checks** part.
    - Find the one requirement in **Behavior** that each test case traces to.
-   - If a test case does not trace to one requirement, show each such test case. Stop.
+   - If a test case does not trace to one requirement, show each such test case.
+      - Stop.
 4. Start one verifier subagent in a standalone context.
    - Set its model to the value of `models.verifier`.
    - Put the **Behavior** part in its prompt.
