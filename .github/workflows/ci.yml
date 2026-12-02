@@ -18,29 +18,15 @@ jobs:
           python3 -m json.tool plugins/specx/hooks/hooks.json > /dev/null
       - name: Guard hook works
         run: python3 plugins/specx/hooks/guard_test.py
-      - name: SpecX settings file is read correctly
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'settings_test.py'
-      - name: Plan template has the six parts and short sentences
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'plan_template_test.py'
-      - name: Coding guide and its notice are present
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'guide_test.py'
-      - name: Execute skill runs one task with the executor model
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'execute_v1_test.py'
-      - name: Verify skill checks one task with a standalone verifier
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'verify_v1_test.py'
-      - name: Init skill saves the settings with one question round
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'init_test.py'
-      - name: Release 1.0.0 has the final skills and version
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'release_test.py'
-      - name: Skills have frontmatter and no unfilled placeholders
+      - name: SpecX skill file has the sections, settings check, and short sentences
+        run: python3 -m unittest discover -s plugins/specx/scripts -p 'specx_skill_test.py'
+      - name: Skill has frontmatter and no unfilled placeholders
         run: |
-          for skill in plan execute verify init; do
-            f=plugins/specx/skills/$skill/SKILL.md
-            head -1 "$f" | grep -qx -- '---'
-            grep -qx "name: $skill" "$f"
-            grep -q '^description: ' "$f"
-            if grep -q '{{SKILL_NAME}}\|{{RULES}}' "$f"; then exit 1; fi
-          done
+          f=skills/specx/SKILL.md
+          head -1 "$f" | grep -qx -- '---'
+          grep -qx "name: specx" "$f"
+          grep -q '^description: ' "$f"
+          if grep -q '{{SKILL_NAME}}\|{{RULES}}' "$f"; then exit 1; fi
       - name: Rules in this repository match the plugin template
         run: |
           diff -u plugins/specx/templates/RULES.md specx/RULES.md

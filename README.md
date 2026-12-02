@@ -19,7 +19,13 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 
 ## Install
 
-In Claude Code:
+To install the skill, run this command in your project:
+
+```bash
+npx skills add WIRIN-prod/specx --skill specx
+```
+
+To install the plugin, run these commands in Claude Code:
 
 ```text
 /plugin marketplace add WIRIN-prod/specx
