@@ -18,6 +18,8 @@ jobs:
           python3 -m json.tool plugins/specx/hooks/hooks.json > /dev/null
       - name: Guard hook works
         run: python3 plugins/specx/hooks/guard_test.py
+      - name: SpecX settings file is read correctly
+        run: python3 -m unittest discover -s plugins/specx/scripts -p 'settings_test.py'
       - name: Skills have frontmatter and no unfilled placeholders
         run: |
           for skill in explore plan execute review; do
