@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 3
+version: 4
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -168,9 +168,11 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Errors:** `load_settings` raises `SettingsError` with exactly one of these messages.
   1. File missing: `SpecX settings not found at <path>. Run SpecX init.`
   2. Invalid JSON: `SpecX settings are not valid JSON: <parser message>`
-  3. Bad level: `question_level must be minimal, balanced, or full.`
-  4. Missing model key: `models.<role> is required.`
-  5. Empty model value: `models.<role> must not be empty.`
+  3. Top level is not an object: `SpecX settings must be a JSON object.` Checked before any key.
+  4. `models` is not an object: `models must be a JSON object.` Checked before its roles. A missing `models` key counts as a missing object and raises message 4.
+  5. Bad level: `question_level must be minimal, balanced, or full.`
+  6. Missing model key: `models.<role> is required.`
+  7. Empty model value: `models.<role> must not be empty.`
 - **Test:** `plugins/specx/scripts/settings_test.py`, run with `python3 -m unittest`. It has one test per error and one test for a valid file. Each error test fails before the module exists or before the check is added.
 - **CI:** the test runs in the existing CI workflow.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.18.
