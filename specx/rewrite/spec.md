@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 10
+version: 11
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -219,12 +219,13 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Steps the skill follows, in order:**
   1. Load the settings with `load_settings`. Use the same command form as `plan-v1`. If the command exits with status 1, show the error text and stop. Read the `executor` value, which is `models.executor`.
   2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `todo` or `in-progress`. Show the reason. Check that the user approved the preview of this task. If the approval is not recorded, stop. Ask the user. Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`. Set the task status to `in-progress` in its row in `specx/TASKS.md`. Show the status change to the user.
-  3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`. Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
+  3. Create the git worktree `.specx/<task-id>` on the branch `specx/<task-id>`, from the project root. Check that `.gitignore` has the line `.specx/`. If it does not, add the line. Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
   4. Start one executor subagent in that worktree. Set its model to the value of `models.executor`. Its prompt holds the task text. Add the task's files list and checks to the prompt. Add the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md` to the prompt.
   5. Tell the executor to change only the files in the task's files list. If the executor needs another file, tell it to stop. Tell it to report the need. Run `git status --porcelain`. Compare each changed path with the files list. If a changed path is not in the list, stop. Show the reason.
   6. Run each check from the task. Record the exact output of each check. Record the exit code of each check. If a check fails, show its output. Stop. Do not commit.
   7. Stage only the files in the task's files list. Commit them with the task ID first in the message, for example `<task-id>: <task goal>`. Do not push. Do not merge.
   8. Show the commit hash, the check results, and the worktree path to the user. Then wait for the user. Do not start another task.
+  9. When the user says the task is complete, run `git worktree remove .specx/<task-id>` from the project root. Do not add `--force`. If the command fails, show its error text and stop. If the `.specx` folder is empty, remove it.
 - **Gates:** the skill stops at step 2 when a gate fails, and at step 5 when the file list is broken. Each stop shows the reason.
 - **Test:** `plugins/specx/scripts/execute_v1_test.py`, run with `python3 -m unittest`. It has three tests:
   1. The skill file has the eight step headings or numbered steps, in order.
@@ -251,7 +252,7 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
      If the command exits with status 1, show its error text.
      If the command exits with status 1, stop.
      Read the `verifier` value in the output. It is `models.verifier`.
-  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `in-progress` or `in-review`. Show the reason. Find the task worktree path. It is `../specx-<task-id>`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `in-progress` or `in-review`. Show the reason. Find the task worktree path. It is `.specx/<task-id>` in the project root.
   3. Read the **Behavior** and **Checks** parts of the plan's `spec.md`. List each test case from the **Checks** part. Find the one requirement in **Behavior** that each test case traces to. If a test case does not trace to one requirement, show each such test case. If a test case does not trace to one requirement, stop.
   4. Start one verifier subagent in a standalone context. Set its model to the value of `models.verifier`. Its prompt holds only the **Behavior** part, the validated test cases, and the worktree path. Do not add any text from the planner or the executor.
   5. Tell the verifier to run every validated test case in the worktree. Tell it to record the exact output and the exit code of each test case. Tell it to never edit a file.

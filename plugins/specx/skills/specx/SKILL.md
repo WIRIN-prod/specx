@@ -164,7 +164,10 @@ It does not verify the result. It never pushes and never merges.
    - Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`.
    - Set the task status to `in-progress` in its row in `specx/TASKS.md`.
    - Show the status change to the user.
-3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`.
+3. Create the git worktree `.specx/<task-id>` on the branch `specx/<task-id>`.
+   - Run the command from the project root.
+   - Check that `.gitignore` has the line `.specx/`.
+      - If it does not, add the line.
    - Base it on the delivery branch that the user names.
    - Ask the user for the delivery branch if it is not clear.
 4. Start one executor subagent in that worktree.
@@ -197,6 +200,13 @@ It does not verify the result. It never pushes and never merges.
    - Show the worktree path.
    - Wait for the user.
    - Do not start another task.
+9. Remove the task worktree when the task is complete.
+   - Wait for the user to say the task is complete, for example after its pull request is merged.
+   - Run `git worktree remove .specx/<task-id>` from the project root.
+   - Do not add `--force`.
+   - If the command fails, show its error text.
+      - Stop.
+   - If the `.specx` folder is empty, remove it.
 
 ## 7. Plan template
 
