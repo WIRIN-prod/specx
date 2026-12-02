@@ -165,7 +165,7 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
   - `question_level`: a string. Allowed values: `minimal`, `balanced`, `full`.
   - `models`: an object with three keys: `planner`, `executor`, `verifier`. Each value is a non-empty string. Each key is required. There is no default model.
 - **Module:** `plugins/specx/scripts/settings.py`. It uses the standard library only. It provides `load_settings(path)`. It returns an object with `question_level`, `planner`, `executor`, and `verifier`.
-- **Errors:** `load_settings` raises `SettingsError` with exactly one of these messages.
+- **Errors:** `load_settings` raises `SettingsError` with exactly one of these messages. It runs the checks in the order of the numbered messages.
   1. File missing: `SpecX settings not found at <path>. Run SpecX init.`
   2. Invalid JSON: `SpecX settings are not valid JSON: <parser message>`
   3. Top level is not an object: `SpecX settings must be a JSON object.` Checked before any key.
