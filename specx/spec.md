@@ -590,6 +590,13 @@ None.
 - **Answer:** "approve for everything". (user, 2026-12-02)
 - **Affects:** ROOT-P1
 
+### ROOT-D53: Non-object settings
+
+- **Status:** answered (2026-12-02)
+- **Question:** Which message is raised when the settings file or its `models` value is not a JSON object?
+- **Answer:** "Two messages (Recommended)". (user, 2026-12-02)
+- **Affects:** ROOT-P1-M1
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
