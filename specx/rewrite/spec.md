@@ -239,13 +239,23 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Scope:** the `verify` command. It checks one finished task with a standalone verifier. It never changes code and never commits.
 - **Naming:** `plugins/specx/skills/verify-v1/SKILL.md`, command `/specx:verify-v1`, until milestone 7. This follows ROOT-D56.
 - **Steps, in order:**
-  1. Load the settings with `load_settings`, using the same command form as `plan-v1`. On `SettingsError`, show the error text and stop.
-  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Stop if the task status is not `in-progress` or `in-review`.
-  3. Read the **Behavior** and **Checks** parts of the plan. List each test case. Check that each test case traces to one requirement. Show each test case that does not trace, and stop.
-  4. Start one verifier subagent. Set its model to the value of `models.verifier`. Its prompt holds only: the **Behavior** part, the validated test cases, and the worktree path of the task. It holds no text from the planner or the executor.
-  5. The verifier runs every validated test case in the worktree. It records the exact output and exit code of each one. It never edits a file.
-  6. The verifier reports PASS or FAIL for each test case. A FAIL names the test case, the file, and the line.
-  7. Show the report to the user. A PASS allows the demo. A FAIL returns the task to the executor. Do not change the task status.
+  1. Load the settings with `load_settings`. Run this command from the project root:
+
+     ```bash
+     python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+     try: print(s.load_settings('specx/settings.json'))
+     except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
+     ```
+
+     If the command exits with status 1, show its error text.
+     If the command exits with status 1, stop.
+     Read the `verifier` value in the output. It is `models.verifier`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `in-progress` or `in-review`. Show the reason. Find the task worktree path. It is `../specx-<task-id>`.
+  3. Read the **Behavior** and **Checks** parts of the plan's `spec.md`. List each test case from the **Checks** part. Find the one requirement in **Behavior** that each test case traces to. If a test case does not trace to one requirement, show each such test case. If a test case does not trace to one requirement, stop.
+  4. Start one verifier subagent in a standalone context. Set its model to the value of `models.verifier`. Its prompt holds only the **Behavior** part, the validated test cases, and the worktree path. Do not add any text from the planner or the executor.
+  5. Tell the verifier to run every validated test case in the worktree. Tell it to record the exact output and the exit code of each test case. Tell it to never edit a file.
+  6. Tell the verifier to report PASS or FAIL for each test case. Tell it to name the test case, the file, and the line of each FAIL.
+  7. Show the report to the user. A PASS allows the demo. A FAIL returns the task to the executor. Do not change the task status. Do not commit. Do not merge.
 - **Test:** `plugins/specx/scripts/verify_v1_test.py`, run with `python3 -m unittest`. It has three tests:
   1. The skill has the seven step headings or numbered steps, in order.
   2. The skill contains `load_settings`, `models.verifier`, and `standalone`.

@@ -26,6 +26,8 @@ jobs:
         run: python3 -m unittest discover -s plugins/specx/scripts -p 'guide_test.py'
       - name: Execute skill runs one task with the executor model
         run: python3 -m unittest discover -s plugins/specx/scripts -p 'execute_v1_test.py'
+      - name: Verify skill checks one task with a standalone verifier
+        run: python3 -m unittest discover -s plugins/specx/scripts -p 'verify_v1_test.py'
       - name: Skills have frontmatter and no unfilled placeholders
         run: |
           for skill in explore plan execute review; do
