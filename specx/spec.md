@@ -627,6 +627,25 @@ None.
 - **Answer:** "2 you answer it". (user, 2026-12-02). The agent chose option A.
 - **Affects:** ROOT-P1-M3
 
+### ROOT-D57: Install through the skills package
+
+- **Status:** answered (2026-12-02)
+- **Question:** How does each skill get the settings script, the plan template, and the coding guide, when `npx skills` copies only `SKILL.md`?
+- **Options:**
+  - A. Copy the shared files into each skill folder with a build script, and check the copies in CI. The Claude plugin keeps working.
+  - B. Move the skills to the repository root and drop the Claude plugin. The guard hook is lost.
+  - C. Plugin only. Do not publish through `npx skills`.
+- **Answer:** "Plugin only". (user, 2026-12-02). Option C applies. Option A is the recommended option. The user chose C, and the `npx skills` package is not supported in 1.0.0.
+- **Affects:** ROOT-P1, release 1.0.0
+
+### ROOT-D58: One skill file
+
+- **Status:** answered (2026-12-02)
+- **Question:** How is SpecX packaged so that `npx skills` and the Claude plugin both work?
+- **Answer:** "We can merge everything into one skill file, we can still use the / commands for everything and skills can be used to install the skill file and for plugin the skill ask the agent to add it or install it from our repo". (user, 2026-12-02). The agent reads this as: one self-contained `SKILL.md` holds every mode. The slash commands stay. The skill tells the agent how to install the plugin from the repository.
+- **Supersedes:** ROOT-D57 (Plugin only) for packaging.
+- **Affects:** ROOT-P1, milestone 8
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
