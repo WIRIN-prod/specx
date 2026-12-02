@@ -175,34 +175,35 @@ The spec format is in section 7. Each task in the spec follows the rules in sect
 
 ## 6. Execute
 
-Execute builds one approved task. It commits the result on the task branch.
-It does not verify the result. It does not push or merge without a user approval.
+Execute builds every task of the approved specs. It starts the tasks that have no open dependency in parallel waves. It stops only when no task is left to build. It never merges.
 
 1. Run the command in section 3 from the project root.
    - If the command exits with status 1, show its error text.
       - Stop.
    - Read the `executor` line from the output.
    - Its value is `models.executor`.
-2. Read every `spec.md` from the root down to the task's spec.
+2. Read every `spec.md` from the root down to each approved spec.
    - Read `specx/RULES.md`.
-   - Stop if an answered decision conflicts with the task; show both.
-3. Read the task in the **Tasks** section of its spec; read its row in `specx/TASKS.md`.
-   - Stop if the status is not `todo` or `in-progress`; show the reason.
-   - Stop if the **Files** list is empty.
-   - Stop if a task in **Depends on** is not `done`.
-   - Stop if the user did not approve the preview of this task; ask the user.
-4. Update the task status to `in-progress` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
-   - Show the status change to the user.
-5. Create the git worktree `.specx/<task-id>` on the branch `specx/<task-id>`.
-   - Run the command from the project root.
-   - Base it on the delivery branch that the user names.
-   - Ask the user for the delivery branch if it is not clear.
+   - Skip each spec whose status is not `approved`; show its path.
+   - Mark the affected task `blocked` if an answered decision conflicts with it; show both sources.
+3. Build the task graph from the **Depends on** fields of all tasks.
+   - Stop if the graph has a cycle; show the cycle.
+   - Mark a task `blocked` if its **Files** list is empty; show the reason.
+4. Select the wave: every `todo` task whose dependencies are all `done` or `in-review`.
+   - Skip a task whose **Files** list overlaps another task of the same wave.
+   - Update each wave task to `in-progress` in its spec, `specx/TASKS.md`, `specx/STATUS.md`.
+5. Create one git worktree for each wave task.
+   - Run `git worktree add .specx/<task-id> -b specx/<task-id> <base>` from the project root.
+   - Set `<base>` to the delivery branch the user names when the task has no dependency.
+   - Set `<base>` to `specx/<dependency-id>` when the task has one dependency.
+   - Mark the task `blocked` when it has two or more dependencies; show the reason.
    - Run `git check-ignore -q .specx`; if it exits with status 1, add `.specx/` to `.git/info/exclude`.
       - Do not edit the tracked `.gitignore` file.
    - Run `git -C .specx/<task-id> rev-parse --absolute-git-dir` to find the git directory.
    - Write the **Files** list, one path per line, to `specx-scope` in that directory.
-6. Start one executor subagent in that worktree.
+6. Start one executor subagent for each wave task in one message, so they run in parallel.
    - Set its model to the value of `models.executor`.
+   - Set its working directory to its worktree.
    - Put the task text in its prompt.
    - Put the **Files** list in its prompt.
    - Put the **Verification** list in its prompt.
@@ -210,29 +211,32 @@ It does not verify the result. It does not push or merge without a user approval
    - Put the coding guide in section 9 in its prompt.
    - Tell it to report each assumption with its reason.
    - Tell it to halt at any gap in the spec; the report names the gap.
-7. Check the executor changes.
-   - Run `git status --porcelain --untracked-files=all` in the worktree.
+7. Check each executor change.
+   - Run `git status --porcelain --untracked-files=all` in its worktree.
    - Compare each changed path with the **Files** list, including both paths of a rename.
-   - If a changed path is not in the list, stop; show the path.
-   - If the executor needs another file, stop; show the need.
-8. Run each check in the **Verification** list.
+   - If a changed path is not in the list, mark the task `blocked`; show the path.
+8. Run each self-check in the **Verification** list.
    - This self-check does not replace section 8.
    - Record the exact output of each check; record its exit code too.
-   - If a check fails, stop; show its output; do not commit.
+   - If a check fails, send its output to the executor once; run this step again.
+   - If a check fails again, mark the task `blocked`; show its output; do not commit.
 9. Stage only the files in the **Files** list.
    - Commit them with the task ID first, for example `<task-id>: <task goal>`.
 10. Update the task status to `in-review` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
     - Write each executor assumption in the task's **Assumptions** with its reason.
     - Add a dated entry to the task's **Log** with the commit hash.
-11. Show the result to the user.
-    - Show the commit hash.
-    - Show the check results.
-    - Show the worktree path.
-    - Show the assumptions.
-    - Ask the user to approve a pull request for this task.
-    - Wait for the user; do not start another task.
-12. Push the branch; open the pull request only after the user approves it.
-13. Remove the task worktree after the user says the task is merged.
+11. Run section 8 on the task.
+    - If the verdict is FAIL, send the report to the executor once; run steps 7 to 11 again.
+    - If the second verdict is FAIL or BLOCKED, mark the task `blocked`; show the report path.
+12. Push the branch; open a pull request with `gh pr create --base <base> --head specx/<task-id>`.
+    - Do not merge the pull request.
+    - Add the pull request URL to the task **Log**.
+13. Repeat steps 4 to 12 until no task is `todo`.
+    - Mark a `todo` task `blocked` when one of its dependencies is `blocked`; show the reason.
+14. Review each milestone whose tasks are all `in-review` (section 8, step 13).
+    - Write the final report listing pull requests, blocked tasks, assumptions, open decisions.
+    - Show the final report to the user; stop.
+15. When the user reports that a pull request is merged, clean up its task.
     - Update the task status to `done` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
     - Run `git worktree remove .specx/<task-id>` from the project root.
     - Do not add `--force`.
@@ -291,17 +295,16 @@ It never changes code. It never sets a task to `done`.
     - Tell it to mark PASS only when the exit code is 0.
 11. Write the report to `specx/_reviews/<YYYY-MM-DD>-<task-id>.md`.
     - Write the report in ASD-STE100.
-    - Show the report to the user.
+    - Add the report path to the task **Log**.
 12. Set the task result.
     - Derive each result from its exit code; the verifier verdict is a note only.
-    - A PASS allows the demo; keep the status `in-review` until the user approves the demo.
-    - A FAIL or BLOCKED returns the task to the executor.
-      - Update the task status to `in-progress` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
-      - Add the report path to the task **Log**.
-13. Review each milestone before its demo.
-    - When every task of a milestone has a PASS report, repeat the steps above for the milestone scope.
+    - A PASS returns the task to section 6, step 12.
+    - A FAIL or BLOCKED returns the task to section 6, step 11.
+13. Review each milestone at the end of the build run.
+    - Run this review when every task of a milestone is `in-review`.
+    - Repeat the steps above for the milestone scope.
     - Use the requirements of the milestone, with the test cases of each task.
-    - If the host has no subagents, state in the demo that the review was not independent.
+    - If the host has no subagents, state in the report that the review was not independent.
 
 ## 9. Coding guide
 

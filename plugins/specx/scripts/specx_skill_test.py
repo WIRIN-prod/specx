@@ -134,6 +134,24 @@ class SpecxSkillTest(unittest.TestCase):
         plan = text[text.index("## 5. Plan"):text.index("## 6. Execute")]
         self.assertEqual(plan.count("${CLAUDE_PLUGIN_ROOT}"), 2)
 
+    def test_execute_builds_parallel_waves_and_stops_only_when_done(self):
+        text = read_skill()
+        execute = text[text.index("## 6. Execute"):text.index("## 7. Plan template")]
+        self.assertIn("in parallel waves", execute)
+        self.assertIn("Skip each spec whose status is not `approved`", execute)
+        self.assertIn("one executor subagent for each wave task in one message", execute)
+        self.assertIn("Repeat steps 4 to 12", execute)
+        self.assertIn("It never merges.", execute)
+        self.assertIn("Do not merge the pull request.", execute)
+        self.assertNotIn("Wait for the user; do not start another task.", execute)
+
+    def test_rules_allow_build_without_milestone_stop(self):
+        for path in ("plugins/specx/templates/RULES.md", "specx/RULES.md"):
+            with open(os.path.join(HERE, "..", "..", "..", path), encoding="utf-8") as f:
+                rules = f.read()
+            self.assertIn("without a stop between them", rules, path)
+            self.assertNotIn("The next one starts only after the user chooses to continue", rules, path)
+
     def test_plan_uses_project_template_and_records_decisions(self):
         text = read_skill()
         self.assertIn("`specx/_templates/spec.md`", text)
