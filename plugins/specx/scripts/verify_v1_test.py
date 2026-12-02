@@ -3,7 +3,7 @@ import re
 import unittest
 
 PLUGIN_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILL = os.path.join(PLUGIN_DIR, "skills", "verify-v1", "SKILL.md")
+SKILL = os.path.join(PLUGIN_DIR, "skills", "verify", "SKILL.md")
 
 
 def read_skill():

@@ -295,17 +295,17 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 ### Milestone 7 detail: ROOT-P1-M7
 
 - **Scope:** remove the old commands, rename the new skills to their final names, update the README, and set version 1.0.0.
-- **Removed:** `plugins/specx/skills/explore/`, `plugins/specx/skills/plan/`, `plugins/specx/skills/execute/`, `plugins/specx/skills/review/`. These are the old commands, removed by ROOT-D45.
+- **Removed:** `plugins/specx/skills/explore/`, `plugins/specx/skills/plan/`, `plugins/specx/skills/execute/`, `plugins/specx/skills/review/`. These are the old commands, removed by ROOT-D45. The directories `plan` and `execute` are reused by the renamed skills.
 - **Renamed:** `skills/plan-v1/` to `skills/plan/`, `skills/execute-v1/` to `skills/execute/`, `skills/verify-v1/` to `skills/verify/`. The `name:` in each `SKILL.md` front matter changes to match. Each test file that names an old path changes to the new path.
 - **README:** rewritten for the three commands `plan`, `execute`, and `verify`, and for `init`. It has a migration note for projects from version 0.x: run `/specx:init` and then `/specx:plan`.
 - **Test:** `plugins/specx/scripts/release_test.py`, run with `python3 -m unittest`. It has three tests:
-  1. The four old skill directories do not exist.
+  1. The directories `explore` and `review` do not exist under `plugins/specx/skills`.
   2. The three new skill directories exist, and each `SKILL.md` front matter `name` matches its directory.
   3. `plugin.json` version is `1.0.0`.
 - **Check order:** each test fails before the change is made.
-- **CI:** one step in `.github/workflows/ci.yml` runs the test. The earlier steps are updated to the new paths.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test. The earlier steps are updated to the new paths. The skill front matter check runs for `plan`, `execute`, `verify`, and `init`.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.24 to 1.0.0.
 - **Not in this milestone:** the release tag, GitHub release notes, and making the repository public. These need the user's explicit confirmation.
-- **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+- **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file, `plugins/specx/templates/RULES.md`, `specx/RULES.md`, `plugins/specx/templates/specx/spec.md`.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.

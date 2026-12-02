@@ -1,9 +1,9 @@
 ---
-name: verify-v1
+name: verify
 description: Check one finished SpecX task with a standalone verifier, using the verifier model set in the project settings. Reports PASS or FAIL. Never edits files and never changes the task status.
 ---
 
-# SpecX verify (v1)
+# SpecX verify
 
 Verify checks one finished task. It uses the verifier model set in the project settings. It never changes code. Write all text in ASD-STE100.
 
@@ -12,7 +12,7 @@ Verify checks one finished task. It uses the verifier model set in the project s
 1. Load the settings with `load_settings`. Run this command from the project root:
 
    ```bash
-   python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+   python3 -B -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
 try: print(s.load_settings('specx/settings.json'))
 except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
    ```

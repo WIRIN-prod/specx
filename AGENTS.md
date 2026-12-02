@@ -109,5 +109,5 @@ specx/
   _reviews/                   review reports
 ```
 
-Folders starting with `_` are not specs. If `specx/` is missing, run `/specx:plan`, `/specx:execute`, or `/specx:review`, or ask `/specx:explore` to write the framework; each creates this layout first.
+Folders starting with `_` are not specs. If `specx/` is missing, run `/specx:plan`, `/specx:execute`, `/specx:verify`, or `/specx:init`; each creates this layout first.
 <!-- specx:rules:end -->
