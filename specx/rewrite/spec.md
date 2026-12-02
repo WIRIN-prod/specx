@@ -306,6 +306,6 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test. The earlier steps are updated to the new paths. The skill front matter check runs for `plan`, `execute`, `verify`, and `init`.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.24 to 1.0.0.
 - **Not in this milestone:** the release tag, GitHub release notes, and making the repository public. These need the user's explicit confirmation.
-- **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+- **Files:** the four removed directories, the three renamed directories, `plugins/specx/scripts/*_test.py` path updates, `README.md`, `plugins/specx/scripts/release_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file, `plugins/specx/templates/RULES.md`, `specx/RULES.md`, `plugins/specx/templates/specx/spec.md`.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
