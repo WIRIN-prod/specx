@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 5
+version: 6
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -179,5 +179,20 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** the test runs in the existing CI workflow.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.19.
 - **Files:** `plugins/specx/scripts/settings.py`, `plugins/specx/scripts/settings_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 2 detail: ROOT-P1-M2
+
+- **Scope:** the coding guide and its license notice. No skill changes in this milestone. The planner, executor, and verifier read the guide in later milestones.
+- **Source:** the body of the ponytail skill file, `skills/ponytail/SKILL.md`, from the ponytail plugin (MIT License, Copyright (c) 2026 DietrichGebert). The body starts at the line `# Ponytail` and ends at the last line of the file. The front matter is not copied.
+- **Guide file:** `plugins/specx/guides/coding.md` (new). It holds the copied body, unchanged, after this first line: `<!-- Copied from the ponytail skill (MIT License). See plugins/specx/NOTICE. -->`
+- **Notice file:** `plugins/specx/NOTICE` (new). It holds the MIT License text from the ponytail `LICENSE` file, unchanged.
+- **Test:** `plugins/specx/scripts/guide_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The guide file exists.
+  2. The guide contains the heading `## The smallest complete change`.
+  3. The notice file contains `Copyright (c) 2026 DietrichGebert` and `MIT License`.
+- **Check order:** each test fails before its file exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test, as the milestone 1 step does.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.19 to 0.5.20.
+- **Files:** `plugins/specx/guides/coding.md`, `plugins/specx/NOTICE`, `plugins/specx/scripts/guide_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
