@@ -607,6 +607,26 @@ None.
 - **Answer:** "You answer the open question based on recommendation and compelte the whole task". (user, 2026-12-02). The agent chose option A.
 - **Affects:** ROOT-P1-M1
 
+### ROOT-D55: Init step
+
+- **Status:** answered (2026-12-02)
+- **Question:** Where does the init step (ROOT-D51) go, since no milestone builds it?
+- **Options:**
+  - A. A new milestone. (Recommended.)
+  - B. Fold it into a later milestone.
+- **Answer:** "it becomes a new milestone". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D56: Name of the new plan skill
+
+- **Status:** answered (2026-12-02)
+- **Question:** What name does the new plan skill use until the old skill is removed?
+- **Options:**
+  - A. `plan-v1` until milestone 7. (Recommended: the old `plan` skill is still in use.)
+  - B. Replace the old `plan` skill now.
+- **Answer:** "2 you answer it". (user, 2026-12-02). The agent chose option A.
+- **Affects:** ROOT-P1-M3
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
