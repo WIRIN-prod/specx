@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SKILL = os.path.join(HERE, "..", "..", "..", "skills", "specx", "SKILL.md")
+SKILL = os.path.join(HERE, "..", "skills", "specx", "SKILL.md")
 
 HEADINGS = [
     "Overview",
@@ -19,20 +19,14 @@ HEADINGS = [
     "Verify",
     "Coding guide",
 ]
-# Sections 7 and 9 hold text copied in full, so the word rules do not apply.
-COPIED_SECTIONS = {7, 9}
-PROCEDURAL_SECTIONS = {4, 5, 6, 8}
+PROCEDURAL_SECTIONS = {3, 4, 5, 6, 8}
 PLUGIN_REFERENCES = [
-    "CLAUDE_PLUGIN_ROOT",
     "plugins/",
-    "skills/specx",
-    "guides/",
-    "scripts/",
-    "templates/",
+    "${CLAUDE_PLUGIN_ROOT}",
+    "skills/",
     "settings.py",
-    "PLAN_TEMPLATE",
-    "coding.md",
-    "_test.py",
+    "templates/",
+    "guides/",
 ]
 
 
@@ -126,13 +120,14 @@ class SpecxSkillTest(unittest.TestCase):
 
     def test_sentences_have_at_most_25_words_and_steps_have_no_and_or_then(self):
         for section, line in prose(read_skill()):
-            if section in COPIED_SECTIONS:
-                continue
             stripped = re.sub(r"^(\d+\.|-)\s+", "", line.strip())
             for sentence in re.split(r"(?<=[.!?])\s+", stripped):
                 self.assertLessEqual(len(sentence.split()), 25, sentence)
             if section in PROCEDURAL_SECTIONS and re.match(r"^\s*(\d+\.|-)\s", line):
-                self.assertIsNone(re.search(r"\b(and|then)\b", line), line)
+                self.assertNotIn(" and ", f" {line} ", line)
+                self.assertNotIn(" then ", f" {line} ", line)
+                if re.search(r"\bTHEN\b", line):
+                    self.assertIn("THE SYSTEM SHALL", line, line)
 
 
 if __name__ == "__main__":

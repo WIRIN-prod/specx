@@ -22,7 +22,7 @@ jobs:
         run: python3 -m unittest discover -s plugins/specx/scripts -p 'specx_skill_test.py'
       - name: Skill has frontmatter and no unfilled placeholders
         run: |
-          f=skills/specx/SKILL.md
+          f=plugins/specx/skills/specx/SKILL.md
           head -1 "$f" | grep -qx -- '---'
           grep -qx "name: specx" "$f"
           grep -q '^description: ' "$f"
