@@ -31,10 +31,9 @@ None (root).
 ## 3. Current state
 
 - Plugin manifest: `plugins/specx/.claude-plugin/plugin.json`
-- Skills: `plugins/specx/skills/{explore,plan,execute,review}/SKILL.md`
+- Skill: `plugins/specx/skills/specx/SKILL.md`; commands `plugins/specx/commands/{init,plan,execute,verify}.md` invoke it
 - Guard hook and its self-check: `plugins/specx/hooks/`
 - Rules and scaffold: `plugins/specx/templates/`
-- Cleanup for 0.1 projects: `scripts/upgrade-from-0.1.sh`
 
 ## 4. Requirements
 
