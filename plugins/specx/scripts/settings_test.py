@@ -47,6 +47,28 @@ class LoadSettingsTest(unittest.TestCase):
             str(cm.exception).startswith("SpecX settings are not valid JSON: ")
         )
 
+    def test_top_level_not_object(self):
+        self.write_json([{"question_level": "full", "models": MODELS}])
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(str(cm.exception), "SpecX settings must be a JSON object.")
+
+    def test_models_not_object(self):
+        self.write_json({"question_level": "full", "models": list(MODELS.values())})
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(str(cm.exception), "models must be a JSON object.")
+
+    def test_models_null_or_missing(self):
+        self.write_json({"question_level": "full", "models": None})
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(str(cm.exception), "models must be a JSON object.")
+        self.write_json({"question_level": "full"})
+        with self.assertRaises(SettingsError) as cm:
+            load_settings(self.path)
+        self.assertEqual(str(cm.exception), "models must be a JSON object.")
+
     def test_bad_question_level(self):
         self.write_json({"question_level": "loud", "models": MODELS})
         with self.assertRaises(SettingsError) as cm:
