@@ -44,8 +44,9 @@ Agents never choose on the user's behalf, except for implementation details. Eve
 
 - Roadmap: the user approves its stages, phases, and milestones, and can change them at any time.
 - Specs: `draft` → `approved` only when the user approves that exact spec version.
-- Tasks: `draft` → `todo` when the user approves the task list; `todo` → `in-progress` only when the user approves the preview of that milestone or item.
-- Milestones: each ends with a demo. The next one starts only after the user chooses to continue.
+- Tasks: `draft` → `todo` when the user approves the task list; `todo` → `in-progress` when Execute starts the task in an approved spec.
+- Milestones: Execute builds all milestones of an approved spec without a stop between them. Each milestone gets an independent review. The user reviews the pull requests and the final report.
+- Decision (user, 2026-12-03): "the PR approval is okay but it should just keep building". Execute stops only when no task is left to build.
 - Review: an agent never reviews its own work. An independent agent reviews each milestone and Ongoing item before its demo. If the host has no subagents, the demo must say the review was not independent.
 - Merge into the main branch: only through a pull request, and only after the user approves that pull request.
 - Any material change after approval needs approval again, and bumps the spec's version.
