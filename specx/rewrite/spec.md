@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 7
+version: 8
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -210,5 +210,28 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.20 to 0.5.21.
 - **Files:** `plugins/specx/templates/specx/PLAN_TEMPLATE.md`, `plugins/specx/skills/plan-v1/SKILL.md`, `plugins/specx/scripts/plan_template_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 4 detail: ROOT-P1-M4
+
+- **Scope:** the `execute` command for one task from an approved plan. It builds the task and commits the result on the task branch. It does not verify (milestone 5) and does not merge.
+- **Naming:** the skill is `plugins/specx/skills/execute-v1/SKILL.md`, command `/specx:execute-v1`, until milestone 7. This follows ROOT-D56.
+- **Steps the skill follows, in order:**
+  1. Load the settings with `load_settings`. On `SettingsError`, show the error text and stop (same command form as `plan-v1`).
+  2. Read the task by its ID from the plan's **Tasks** section. Stop if the task status is not `todo` or `in-progress`.
+  3. Create a git worktree `../specx-<task-id>` on branch `specx/<task-id>`, from the delivery branch the user names.
+  4. Start one executor subagent in that worktree. Its model is the value of `models.executor`. Its prompt holds the task text, the files list, the checks, and the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md`.
+  5. The executor changes only the files in the task's files list. If it needs another file, it stops and reports.
+  6. The skill runs the task's checks and records the exact output and exit code.
+  7. The skill commits with the task ID in the message. It does not push and does not merge.
+  8. The skill stops and shows the result, and waits for the user.
+- **Gates:** the skill stops at step 2 when a gate fails, and at step 5 when the file list is broken. Each stop shows the reason.
+- **Test:** `plugins/specx/scripts/execute_v1_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The skill file has the eight step headings or numbered steps, in order.
+  2. The skill file contains `load_settings`, `models.executor`, and `guides/coding.md`.
+  3. The skill file does not contain `gh pr merge` or `git merge`.
+- **Check order:** each test fails before the skill exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.21 to 0.5.22.
+- **Files:** `plugins/specx/skills/execute-v1/SKILL.md`, `plugins/specx/scripts/execute_v1_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
