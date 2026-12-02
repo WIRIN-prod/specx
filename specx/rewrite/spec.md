@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 7
+version: 8
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -210,5 +210,28 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.20 to 0.5.21.
 - **Files:** `plugins/specx/templates/specx/PLAN_TEMPLATE.md`, `plugins/specx/skills/plan-v1/SKILL.md`, `plugins/specx/scripts/plan_template_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 4 detail: ROOT-P1-M4
+
+- **Scope:** the `execute` command for one task from an approved plan. It builds the task and commits the result on the task branch. It does not verify (milestone 5) and does not merge.
+- **Naming:** the skill is `plugins/specx/skills/execute-v1/SKILL.md`, command `/specx:execute-v1`, until milestone 7. This follows ROOT-D56.
+- **Steps the skill follows, in order:**
+  1. Load the settings with `load_settings`. Use the same command form as `plan-v1`. If the command exits with status 1, show the error text and stop. Read the `executor` value, which is `models.executor`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `todo` or `in-progress`. Show the reason. Check that the user approved the preview of this task. If the approval is not recorded, stop. Ask the user. Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`. Set the task status to `in-progress` in its row in `specx/TASKS.md`. Show the status change to the user.
+  3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`. Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
+  4. Start one executor subagent in that worktree. Set its model to the value of `models.executor`. Its prompt holds the task text. Add the task's files list and checks to the prompt. Add the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md` to the prompt.
+  5. Tell the executor to change only the files in the task's files list. If the executor needs another file, tell it to stop. Tell it to report the need. Run `git status --porcelain`. Compare each changed path with the files list. If a changed path is not in the list, stop. Show the reason.
+  6. Run each check from the task. Record the exact output of each check. Record the exit code of each check. If a check fails, show its output. Stop. Do not commit.
+  7. Stage only the files in the task's files list. Commit them with the task ID first in the message, for example `<task-id>: <task goal>`. Do not push. Do not merge.
+  8. Show the commit hash, the check results, and the worktree path to the user. Then wait for the user. Do not start another task.
+- **Gates:** the skill stops at step 2 when a gate fails, and at step 5 when the file list is broken. Each stop shows the reason.
+- **Test:** `plugins/specx/scripts/execute_v1_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The skill file has the eight step headings or numbered steps, in order.
+  2. The skill file contains `load_settings`, `models.executor`, and `guides/coding.md`.
+  3. The skill file does not contain `gh pr merge` or `git merge`.
+- **Check order:** each test fails before the skill exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.21 to 0.5.22.
+- **Files:** `plugins/specx/skills/execute-v1/SKILL.md`, `plugins/specx/scripts/execute_v1_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
