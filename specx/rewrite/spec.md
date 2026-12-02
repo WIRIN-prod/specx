@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 6
+version: 7
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -155,7 +155,8 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 | ROOT-P1-M3 | 3 | Write the `plan` command and the plan template | todo |
 | ROOT-P1-M4 | 4 | Write the `execute` command for one task | todo |
 | ROOT-P1-M5 | 5 | Write the `verify` command with the standalone agent | todo |
-| ROOT-P1-M6 | 6 | Remove the old commands, migrate, and release 1.0.0 | todo |
+| ROOT-P1-M6 | 6 | Write `specx init`: the user chooses the model for each role and saves `specx/settings.json` | todo |
+| ROOT-P1-M7 | 7 | Remove the old commands, migrate, and release 1.0.0 | todo |
 
 ### Milestone 1 detail: ROOT-P1-M1
 
@@ -194,5 +195,20 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **CI:** one step in `.github/workflows/ci.yml` runs the test, as the milestone 1 step does.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.19 to 0.5.20.
 - **Files:** `plugins/specx/guides/coding.md`, `plugins/specx/NOTICE`, `plugins/specx/scripts/guide_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
+
+### Milestone 3 detail: ROOT-P1-M3
+
+- **Scope:** the plan template and the `plan` command. No execution. The old `plan` skill stays until ROOT-P1-M7.
+- **Decision ROOT-D56:** the new skill is written to `plugins/specx/skills/plan-v1/SKILL.md`. Its command name is `/specx:plan-v1` until M7 renames it. Reason: the old `plan` skill is still in use.
+- **Template:** `plugins/specx/templates/specx/PLAN_TEMPLATE.md` (new). It has the seven parts from section 5 of this spec, in order, with front matter keys `id`, `title`, `status`, `version`, `parent`, `depends_on`.
+- **Skill:** the `plan-v1` skill reads `specx/settings.json` with `load_settings`. On `SettingsError` it stops and shows the error text. It asks questions only at the level set by `question_level`, following section 3 of this spec. It writes the plan from the template.
+- **Test:** `plugins/specx/scripts/plan_template_test.py`, run with `python3 -m unittest`. It has three tests:
+  1. The template has the seven part headings, in order.
+  2. The template front matter has the six keys.
+  3. No sentence in the template has more than 25 words.
+- **Check order:** each test fails before the template exists.
+- **CI:** one step in `.github/workflows/ci.yml` runs the test.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.20 to 0.5.21.
+- **Files:** `plugins/specx/templates/specx/PLAN_TEMPLATE.md`, `plugins/specx/skills/plan-v1/SKILL.md`, `plugins/specx/scripts/plan_template_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.

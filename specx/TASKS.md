@@ -27,8 +27,9 @@ Statuses: `draft` → `todo` → `in-progress` → `in-review` → `done`, plus 
 | ROOT-T19 | Group questions into rounds | chore | — | [ROOT](spec.md) | done | — | ROOT-T18 | [#16](https://github.com/WIRIN-prod/specx/pull/16) |
 | ROOT-T20 | Use the installed version when a lookup times out | chore | — | [ROOT](spec.md) | done | — | ROOT-T19 | [#17](https://github.com/WIRIN-prod/specx/pull/17) |
 | ROOT-P1-M1 | Read the question level and model settings | feature | 1 | [ROOT-P1](rewrite/spec.md) | done | ROOT-P1 | — | [#19](https://github.com/WIRIN-prod/specx/pull/19) |
-| ROOT-P1-M2 | Add the coding guide and its NOTICE file | feature | 2 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | ROOT-P1-M1 | — |
-| ROOT-P1-M3 | Write the `plan` command and the plan template | feature | 3 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M2 | — |
+| ROOT-P1-M2 | Add the coding guide and its NOTICE file | feature | 2 | [ROOT-P1](rewrite/spec.md) | done | ROOT-P1 | ROOT-P1-M1 | [#20](https://github.com/WIRIN-prod/specx/pull/20) |
+| ROOT-P1-M3 | Write the `plan` command and the plan template | feature | 3 | [ROOT-P1](rewrite/spec.md) | in-progress | ROOT-P1 | ROOT-P1-M2 | — |
 | ROOT-P1-M4 | Write the `execute` command for one task | feature | 4 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M3 | — |
 | ROOT-P1-M5 | Write the `verify` command with the standalone agent | feature | 5 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M4 | — |
-| ROOT-P1-M6 | Remove the old commands, migrate, and release 1.0.0 | chore | 6 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M5 | — |
+| ROOT-P1-M6 | Write `specx init`: the user chooses the model for each role | feature | 6 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M5 | — |
+| ROOT-P1-M7 | Remove the old commands, migrate, and release 1.0.0 | chore | 7 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M6 | — |
