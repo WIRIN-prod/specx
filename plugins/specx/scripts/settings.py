@@ -30,13 +30,14 @@ def load_settings(path):
     if not isinstance(data, dict):
         raise SettingsError("SpecX settings must be a JSON object.")
 
+    models = data.get("models")
+    if not isinstance(models, dict):
+        raise SettingsError("models must be a JSON object.")
+
     level = data.get("question_level")
     if level not in QUESTION_LEVELS:
         raise SettingsError("question_level must be minimal, balanced, or full.")
 
-    models = data.get("models")
-    if not isinstance(models, dict):
-        raise SettingsError("models must be a JSON object.")
     for role in ROLES:
         if role not in models:
             raise SettingsError(f"models.{role} is required.")
