@@ -503,6 +503,110 @@ None.
 - **Source:** ROOT-T5 finding F18.
 - **Affects:** ROOT-T12, ROOT-T14
 
+### ROOT-D43: Question levels
+
+- **Status:** answered (2026-12-02)
+- **Question:** How many question levels does the setting offer?
+- **Options:**
+  - A. Three levels: minimal, balanced, full. (Recommended.)
+  - B. Two levels.
+- **Answer:** "Three levels (Recommended)". (user, 2026-12-02)
+- **Source:** user request for a rewrite, 2026-12-02.
+- **Affects:** ROOT-P1
+
+### ROOT-D44: Model roles
+
+- **Status:** answered (2026-12-02)
+- **Question:** Who chooses the model for each role?
+- **Options:**
+  - A. A setting per role. The planner defaults to the session model. The executor and verifier default to a lower-tier model. (Recommended.)
+  - B. The plugin fixes every model.
+- **Answer:** "Setting per role (Recommended)". (user, 2026-12-02)
+- **Source:** user request for a rewrite, 2026-12-02.
+- **Affects:** ROOT-P1
+
+### ROOT-D45: Current commands
+
+- **Status:** answered (2026-12-02)
+- **Question:** What happens to explore, plan, execute, and review?
+- **Options:**
+  - A. Replace them with plan, execute, and verify. (Recommended.)
+  - B. Keep the old names as aliases.
+- **Answer:** "Replace them (Recommended)". (user, 2026-12-02)
+- **Source:** user request for a rewrite, 2026-12-02.
+- **Affects:** ROOT-P1
+
+### ROOT-D46: Plan format
+
+- **Status:** answered (2026-12-02)
+- **Question:** Where does the plan live?
+- **Options:**
+  - A. One plan file per phase, with tasks inside. (Recommended.)
+  - B. Keep the spec-folder tree and write its content in ASD-STE100.
+- **Answer:** "Keep the spec-folder tree". (user, 2026-12-02)
+- **Source:** user request for a rewrite, 2026-12-02.
+- **Affects:** ROOT-P1
+
+### ROOT-D47: Coding guide source
+
+- **Status:** answered (2026-12-02)
+- **Question:** Does the coding guide copy the ponytail text, or point to the installed ponytail plugin?
+- **Answer:** "copy the ponytail text into specx, yes". (user, 2026-12-02)
+- **Note:** the ponytail project is MIT licensed (Copyright (c) 2026 DietrichGebert). The copy keeps the notice in a `NOTICE` file.
+- **Affects:** ROOT-P1
+
+### ROOT-D48: Verifier method
+
+- **Status:** answered (2026-12-02)
+- **Question:** How does the verifier check the work?
+- **Answer:** "verifer understands the plan and then validates the test cases and then runs them all in a standalone agent with no context of what the planner or executer did". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D49: Model choice
+
+- **Status:** answered (2026-12-02)
+- **Question:** Who picks each model?
+- **Answer:** "user chooses or if allowed model can choose". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D50: Question about data storage
+
+- **Status:** answered (2026-12-02)
+- **Question:** Should `minimal` ask about data storage?
+- **Answer:** "Yes minimal should ask about data storage". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D51: Model choice at init
+
+- **Status:** answered (2026-12-02)
+- **Question:** Who sets the default models?
+- **Answer:** "when specx is init user chooses models for each". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D52: Approval of the rewrite
+
+- **Status:** answered (2026-12-02)
+- **Question:** Are the rewrite spec, its task list, and its milestone previews approved?
+- **Answer:** "approve for everything". (user, 2026-12-02)
+- **Affects:** ROOT-P1
+
+### ROOT-D53: Non-object settings
+
+- **Status:** answered (2026-12-02)
+- **Question:** Which message is raised when the settings file or its `models` value is not a JSON object?
+- **Answer:** "Two messages (Recommended)". (user, 2026-12-02)
+- **Affects:** ROOT-P1-M1
+
+### ROOT-D54: Remaining settings errors
+
+- **Status:** answered (2026-12-02)
+- **Question:** Which messages cover a non-UTF-8 file, a directory path, and a non-string model value?
+- **Options:**
+  - A. Use message 2 for a non-UTF-8 file, message 1 for a directory, and add message "models.<role> must be a string." for a non-string value. (Recommended.)
+  - B. Keep the current behavior.
+- **Answer:** "You answer the open question based on recommendation and compelte the whole task". (user, 2026-12-02). The agent chose option A.
+- **Affects:** ROOT-P1-M1
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
@@ -689,7 +793,7 @@ None.
 
 ### ROOT-T6: Launch README
 
-- **Status:** in-review
+- **Status:** done
 - **Type:** chore
 - **Why:** new users need to know why SpecX exists, what it needs, and what a session looks like; the README is mostly upgrade notes.
 - **Done when:** the README has a why, requirements (Python 3, `gh`, a git remote), a short walkthrough linking the sample repository, and upgrade notes moved to the end; no personal path remains in the repository.
@@ -700,7 +804,7 @@ None.
 - **Decisions:** ROOT-D31, ROOT-D32
 - **Files:** `README.md`, `specx/spec.md`
 - **Model:** mid, because the copy must match the skills exactly
-- **Branch / worktree / PR:** `specx/ROOT-T6` / `../specx-ROOT-T6` / pending
+- **Branch / worktree / PR:** `specx/ROOT-T6` / `../specx-ROOT-T6` (removed) / [#18](https://github.com/WIRIN-prod/specx/pull/18), merged
 - **Assumptions:** None yet.
 
 **Steps**
@@ -719,6 +823,7 @@ None.
 - 2026-11-07: created.
 - 2026-11-19: the user approved the preview of ROOT-T6: \"yes\". The build starts in worktree `../specx-ROOT-T6`. The copy is shown as a defaults sheet before it is committed.
 - 2026-11-19: the builder committed 671eb62. The user approved the README copy: \"yes, approve the README\". The independent review passed with notes, and two wording fixes were made in 02b2dc9 ([report](_reviews/2026-11-19-ROOT-T6.md)). Open for the user: whether to replace `/home/w1` paths in three review reports (done-when says no personal path remains).
+- 2026-11-24: the user approved pull request #18: \"yes\". The pull request was merged in 9a9385c. The worktree and branches were removed. The task is done, except the personal-path item, which stays open until the user answers.
 
 
 ### ROOT-T7: Release v0.6.0
