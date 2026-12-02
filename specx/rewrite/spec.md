@@ -177,7 +177,7 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
   8. Empty model value: `models.<role> must not be empty.`
 - **Test:** `plugins/specx/scripts/settings_test.py`, run with `python3 -m unittest`. It has one test per error and one test for a valid file. Each error test fails before the module exists or before the check is added.
 - **CI:** the test runs in the existing CI workflow.
-- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.18.
+- **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.19.
 - **Files:** `plugins/specx/scripts/settings.py`, `plugins/specx/scripts/settings_test.py`, `plugins/specx/.claude-plugin/plugin.json`, the CI workflow file.
 
 Each milestone ends with a preview before its build and a demo after it. Each demo is reviewed by an independent agent. Each milestone is merged only after the user approves its pull request.
