@@ -216,14 +216,14 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Scope:** the `execute` command for one task from an approved plan. It builds the task and commits the result on the task branch. It does not verify (milestone 5) and does not merge.
 - **Naming:** the skill is `plugins/specx/skills/execute-v1/SKILL.md`, command `/specx:execute-v1`, until milestone 7. This follows ROOT-D56.
 - **Steps the skill follows, in order:**
-  1. Load the settings with `load_settings`. On `SettingsError`, show the error text and stop (same command form as `plan-v1`).
-  2. Read the task by its ID from the plan's **Tasks** section. Stop if the task status is not `todo` or `in-progress`.
-  3. Create a git worktree `../specx-<task-id>` on branch `specx/<task-id>`, from the delivery branch the user names.
-  4. Start one executor subagent in that worktree. Its model is the value of `models.executor`. Its prompt holds the task text, the files list, the checks, and the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md`.
-  5. The executor changes only the files in the task's files list. If it needs another file, it stops and reports.
-  6. The skill runs the task's checks and records the exact output and exit code.
-  7. The skill commits with the task ID in the message. It does not push and does not merge.
-  8. The skill stops and shows the result, and waits for the user.
+  1. Load the settings with `load_settings`. Use the same command form as `plan-v1`. If the command exits with status 1, show the error text and stop. Read the `executor` value, which is `models.executor`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `todo` or `in-progress`. Show the reason. Check that the user approved the preview of this task. If the approval is not recorded, stop. Ask the user. Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`. Set the task status to `in-progress` in its row in `specx/TASKS.md`. Show the status change to the user.
+  3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`. Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
+  4. Start one executor subagent in that worktree. Set its model to the value of `models.executor`. Its prompt holds the task text. Add the task's files list and checks to the prompt. Add the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md` to the prompt.
+  5. Tell the executor to change only the files in the task's files list. If the executor needs another file, tell it to stop. Tell it to report the need. Run `git status --porcelain`. Compare each changed path with the files list. If a changed path is not in the list, stop. Show the reason.
+  6. Run each check from the task. Record the exact output of each check. Record the exit code of each check. If a check fails, show its output. Stop. Do not commit.
+  7. Stage only the files in the task's files list. Commit them with the task ID first in the message, for example `<task-id>: <task goal>`. Do not push. Do not merge.
+  8. Show the commit hash, the check results, and the worktree path to the user. Then wait for the user. Do not start another task.
 - **Gates:** the skill stops at step 2 when a gate fails, and at step 5 when the file list is broken. Each stop shows the reason.
 - **Test:** `plugins/specx/scripts/execute_v1_test.py`, run with `python3 -m unittest`. It has three tests:
   1. The skill file has the eight step headings or numbered steps, in order.
