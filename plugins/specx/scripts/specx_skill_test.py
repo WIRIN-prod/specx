@@ -22,10 +22,8 @@ HEADINGS = [
 PROCEDURAL_SECTIONS = {3, 4, 5, 6, 8}
 PLUGIN_REFERENCES = [
     "plugins/",
-    "${CLAUDE_PLUGIN_ROOT}",
     "skills/",
     "settings.py",
-    "plugins/specx/templates",
     "guides/",
 ]
 
@@ -129,6 +127,12 @@ class SpecxSkillTest(unittest.TestCase):
         self.assertIn("behavior-change test method", text)
         self.assertIn("exit code is 0", text)
         self.assertIn("verifier verdict is a note only", text)
+
+    def test_plugin_root_variable_appears_only_in_plan_scaffold(self):
+        text = read_skill()
+        self.assertEqual(text.count("${CLAUDE_PLUGIN_ROOT}"), 2)
+        plan = text[text.index("## 5. Plan"):text.index("## 6. Execute")]
+        self.assertEqual(plan.count("${CLAUDE_PLUGIN_ROOT}"), 2)
 
     def test_plan_uses_project_template_and_records_decisions(self):
         text = read_skill()

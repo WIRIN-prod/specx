@@ -114,7 +114,12 @@ The spec format is in section 7. Each task in the spec follows the rules in sect
    - Read the answered decisions in each of these files.
 3. Ask the user for the target spec path if it is not clear.
    - Do not overwrite an existing `spec.md`.
-   - Check that `specx/_templates/spec.md` exists; if not, stop; show the missing path.
+   - Check that `specx/_templates/spec.md` exists.
+   - If it does not exist, scaffold the layout in the next steps.
+      - Copy `${CLAUDE_PLUGIN_ROOT}/templates/RULES.md` to `specx/RULES.md` only when the target is missing.
+      - Copy each file under `${CLAUDE_PLUGIN_ROOT}/templates/specx/` to `specx/` with the same path, only when the target is missing.
+      - Never overwrite an existing file; show the list of created files.
+      - Stop after scaffolding; run plan again to write the spec.
 
 ### Load the settings
 
