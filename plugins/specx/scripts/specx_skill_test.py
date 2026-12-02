@@ -25,7 +25,7 @@ PLUGIN_REFERENCES = [
     "${CLAUDE_PLUGIN_ROOT}",
     "skills/",
     "settings.py",
-    "templates/",
+    "plugins/specx/templates",
     "guides/",
 ]
 
@@ -33,6 +33,15 @@ PLUGIN_REFERENCES = [
 def read_skill():
     with open(SKILL, encoding="utf-8") as f:
         return f.read()
+
+
+def read_commands():
+    folder = os.path.join(HERE, "..", "commands")
+    texts = {}
+    for name in sorted(os.listdir(folder)):
+        with open(os.path.join(folder, name), encoding="utf-8") as f:
+            texts[name] = f.read()
+    return texts
 
 
 def code_blocks(text):
@@ -87,6 +96,47 @@ class SpecxSkillTest(unittest.TestCase):
         for needle in PLUGIN_REFERENCES:
             self.assertNotIn(needle, text)
         self.assertNotRegex(text, r"\]\(")
+
+    def test_commands_invoke_the_skill_by_name_without_paths(self):
+        commands = read_commands()
+        self.assertEqual(len(commands), 4)
+        for name, text in commands.items():
+            self.assertIn("`specx:specx` skill", text, name)
+            for needle in ("plugins/", "CLAUDE_PLUGIN_ROOT", "SKILL.md", "skills/"):
+                self.assertNotIn(needle, text, name)
+            self.assertIn("$ARGUMENTS", text, name)
+
+    def test_worktree_path_and_review_state_agree_across_modes(self):
+        text = read_skill()
+        self.assertNotIn("../specx-", text)
+        self.assertIn("`.specx/<task-id>`", text)
+        self.assertIn("`in-review`", text)
+        self.assertIn(".git/info/exclude", text)
+        self.assertIn("specx/_reviews/", text)
+
+    def test_execute_never_edits_gitignore_and_verify_needs_in_review(self):
+        text = read_skill()
+        execute = text[text.index("## 6. Execute"):text.index("## 7. Plan template")]
+        verify = text[text.index("## 8. Verify"):text.index("## 9. Coding guide")]
+        self.assertIn("Do not edit the tracked `.gitignore` file.", execute)
+        self.assertIn("`specx-scope`", execute)
+        self.assertIn("`in-review`", execute)
+        self.assertIn("Stop if the status is not `in-review`", verify)
+
+    def test_gates_test_method_and_pass_rule_are_explicit(self):
+        text = read_skill()
+        self.assertIn("binding quality gate", text)
+        self.assertIn("behavior-change test method", text)
+        self.assertIn("exit code is 0", text)
+        self.assertIn("verifier verdict is a note only", text)
+
+    def test_plan_uses_project_template_and_records_decisions(self):
+        text = read_skill()
+        self.assertIn("`specx/_templates/spec.md`", text)
+        plan = text[text.index("## 5. Plan"):text.index("## 6. Execute")]
+        self.assertIn("specx/TASKS.md", plan)
+        self.assertIn("specx/STATUS.md", plan)
+        self.assertIn("<SPEC>-R#", plan)
 
     def test_settings_command_prints_values_or_fails_with_error_text(self):
         blocks = [body for s, lang, body in code_blocks(read_skill()) if s == 3 and lang == "bash"]

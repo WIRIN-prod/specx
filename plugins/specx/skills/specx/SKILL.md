@@ -103,6 +103,7 @@ Init writes only `specx/settings.json`.
 ## 5. Plan
 
 Plan writes one spec for one phase. It writes no application code.
+The spec format is in section 7. Each task in the spec follows the rules in section 1 of `specx/RULES.md`.
 
 ### Read the rules
 
@@ -110,8 +111,10 @@ Plan writes one spec for one phase. It writes no application code.
    - Follow it for every step below.
 2. Read `specx/spec.md`.
    - Read every parent `spec.md` down to the target folder.
+   - Read the answered decisions in each of these files.
 3. Ask the user for the target spec path if it is not clear.
    - Do not overwrite an existing `spec.md`.
+   - Check that `specx/_templates/spec.md` exists; if not, stop; show the missing path.
 
 ### Load the settings
 
@@ -121,173 +124,179 @@ Plan writes one spec for one phase. It writes no application code.
    - Read the `question_level` line from the output.
       - Its value is `minimal`, `balanced`, or `full`.
 
+### Ground the plan in the code
+
+5. Read the current code that the phase touches.
+   - Record each finding in **Current state**, with its path:line.
+6. Check each open decision in the context chain.
+   - Do not use an open decision as an answer.
+
 ### Ask the questions
 
-5. Ask the user only about the choices that the level sets.
-   - `minimal`: product behavior, scope, data storage.
-   - `balanced`: product behavior, scope, architecture, data storage, security.
-   - `full`: every big choice in the rules.
-6. Group the questions in rounds of up to four.
-7. Decide every other choice yourself.
-   - Write each one in the Assumptions part with its reason.
-8. Stop the work until the user answers each open question.
+7. Ask the user about every big choice in section 1 of the rules.
+   - Ask about big choices at every question level; the level never removes one.
+   - Add each question to **Decisions**; list its options with their trade-offs.
+   - Ask for each binding quality gate; state its criterion, exact command, run point, failure policy.
+   - Ask for the behavior-change test method unless the spec already records one.
+8. Group the questions in rounds of up to four.
+9. Collect the small choices on one defaults sheet.
+   - Show the sheet to the user; nothing on it applies until the user replies.
+10. Log each implementation detail in the **Assumptions** of its task, with its reason.
+11. Stop the work until the user answers each open decision.
 
 ### Write the plan
 
-9. Copy the template in section 7 to the target `spec.md`.
-10. Replace each `{{...}}` value in the front matter.
-   - Set `status` to `draft`.
-11. Replace each placeholder line with the spec text.
-   - Keep the six parts in their order.
-12. Write each rule as an EARS requirement.
-   - Use THE SYSTEM SHALL, WHEN, WHILE, WHERE, IF, or THEN.
-13. Keep every sentence short.
-   - Use one instruction in each sentence.
+12. Copy `specx/_templates/spec.md` to the target `spec.md`.
+13. Set the front matter fields.
+    - Set `status` to `draft`.
+    - Set `version` to `1`.
+14. Fill every section in its order.
+    - Write `None: <reason>` where a section does not apply.
+15. Write each requirement with an ID `<SPEC>-R#`, in EARS.
+    - Use THE SYSTEM SHALL, WHEN, WHILE, WHERE, IF, or THEN.
+16. Write each acceptance criterion with an ID `<SPEC>-AC#`.
+    - Name the requirements that the criterion proves.
+17. Write each task with the fields **Covers**, **Files**, **Depends on**, **Verification**.
+    - Give parallel tasks files that do not overlap.
+18. Add each milestone row to `specx/TASKS.md` with status `draft`.
+    - Add each task row in the same way.
+19. Update `specx/STATUS.md`; list the new spec, plus its open decisions.
+20. Check the IDs.
+    - Every reference must exist.
+    - The dependencies must contain no cycle.
+21. Show the spec to the user, with its open decisions.
+    - Keep the status `draft`.
+    - Set the status to `approved` only after the user approves this version.
 
 ## 6. Execute
 
-Execute builds one task from an approved plan. It commits the result on the task branch.
-It does not verify the result. It never pushes and never merges.
+Execute builds one approved task. It commits the result on the task branch.
+It does not verify the result. It does not push or merge without a user approval.
 
 1. Run the command in section 3 from the project root.
    - If the command exits with status 1, show its error text.
       - Stop.
    - Read the `executor` line from the output.
-      - Its value is `models.executor`.
-2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`.
-   - Its row is in `specx/TASKS.md`.
-   - Stop if the status is not `todo` or `in-progress`.
-      - Show the reason.
-   - Check that the user approved the preview of this task.
-   - If the approval is not recorded, stop.
-      - Ask the user.
-   - Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`.
-   - Set the task status to `in-progress` in its row in `specx/TASKS.md`.
+   - Its value is `models.executor`.
+2. Read every `spec.md` from the root down to the task's spec.
+   - Read `specx/RULES.md`.
+   - Stop if an answered decision conflicts with the task; show both.
+3. Read the task in the **Tasks** section of its spec; read its row in `specx/TASKS.md`.
+   - Stop if the status is not `todo` or `in-progress`; show the reason.
+   - Stop if the **Files** list is empty.
+   - Stop if a task in **Depends on** is not `done`.
+   - Stop if the user did not approve the preview of this task; ask the user.
+4. Update the task status to `in-progress` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
    - Show the status change to the user.
-3. Create the git worktree `.specx/<task-id>` on the branch `specx/<task-id>`.
+5. Create the git worktree `.specx/<task-id>` on the branch `specx/<task-id>`.
    - Run the command from the project root.
-   - Check that `.gitignore` has the line `.specx/`.
-      - If it does not, add the line.
    - Base it on the delivery branch that the user names.
    - Ask the user for the delivery branch if it is not clear.
-4. Start one executor subagent in that worktree.
+   - Run `git check-ignore -q .specx`; if it exits with status 1, add `.specx/` to `.git/info/exclude`.
+      - Do not edit the tracked `.gitignore` file.
+   - Run `git -C .specx/<task-id> rev-parse --absolute-git-dir` to find the git directory.
+   - Write the **Files** list, one path per line, to `specx-scope` in that directory.
+6. Start one executor subagent in that worktree.
    - Set its model to the value of `models.executor`.
    - Put the task text in its prompt.
-   - Add the task files list to its prompt.
-   - Add the task checks to its prompt.
-   - Add the coding guide in section 9 to its prompt.
-5. Check the executor changes.
-   - Tell the executor to change only the files in the task files list.
-   - If the executor needs another file, tell it to stop.
-   - Tell the executor to report the need.
-   - Run `git status --porcelain` in the worktree.
-   - Compare each changed path with the files list.
-   - If a changed path is not in the list, stop.
-      - Show the reason.
-6. Run each check from the task.
-   - Record the exact output of each check.
-   - Record the exit code of each check.
-   - If a check fails, show its output.
-   - If a check fails, stop.
-      - Do not commit.
-7. Stage only the files in the task files list.
-   - Commit them with the task ID first in the message, for example `<task-id>: <task goal>`.
-   - Do not push.
-   - Do not merge.
-8. Show the result to the user.
-   - Show the commit hash.
-   - Show the check results.
-   - Show the worktree path.
-   - Wait for the user.
-   - Do not start another task.
-9. Remove the task worktree when the task is complete.
-   - Wait for the user to say the task is complete, for example after its pull request is merged.
-   - Run `git worktree remove .specx/<task-id>` from the project root.
-   - Do not add `--force`.
-   - If the command fails, show its error text.
-      - Stop.
-   - If the `.specx` folder is empty, remove it.
+   - Put the **Files** list in its prompt.
+   - Put the **Verification** list in its prompt.
+   - Put the design subsections that the task covers in its prompt.
+   - Put the coding guide in section 9 in its prompt.
+   - Tell it to report each assumption with its reason.
+   - Tell it to halt at any gap in the spec; the report names the gap.
+7. Check the executor changes.
+   - Run `git status --porcelain --untracked-files=all` in the worktree.
+   - Compare each changed path with the **Files** list, including both paths of a rename.
+   - If a changed path is not in the list, stop; show the path.
+   - If the executor needs another file, stop; show the need.
+8. Run each check in the **Verification** list.
+   - This self-check does not replace section 8.
+   - Record the exact output of each check; record its exit code too.
+   - If a check fails, stop; show its output; do not commit.
+9. Stage only the files in the **Files** list.
+   - Commit them with the task ID first, for example `<task-id>: <task goal>`.
+10. Update the task status to `in-review` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
+    - Write each executor assumption in the task's **Assumptions** with its reason.
+    - Add a dated entry to the task's **Log** with the commit hash.
+11. Show the result to the user.
+    - Show the commit hash.
+    - Show the check results.
+    - Show the worktree path.
+    - Show the assumptions.
+    - Ask the user to approve a pull request for this task.
+    - Wait for the user; do not start another task.
+12. Push the branch; open the pull request only after the user approves it.
+13. Remove the task worktree after the user says the task is merged.
+    - Update the task status to `done` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
+    - Run `git worktree remove .specx/<task-id>` from the project root.
+    - Do not add `--force`.
+    - If the command fails, show its error text; stop.
+    - If the `.specx` folder is empty, remove it.
 
 ## 7. Plan template
 
-Copy this template to each new phase spec in section 5.
-
-```markdown
----
-id: {{ID}}
-title: {{TITLE}}
-status: draft
-version: 1
-parent: {{PARENT}}
-depends_on: {{DEPENDS_ON}}
----
-
-## Overview
-
-Describe what this phase does for the user.
-
-## Technical design
-
-List the components, data, interfaces, and libraries with exact versions.
-
-## Behavior
-
-Write each rule as an EARS requirement, with exact error bodies and status codes.
-
-## Checks
-
-List each check with its command and its expected result.
-
-## Tasks
-
-List each task with its ID, its files, its checks, and its model role.
-
-## Assumptions
-
-List each logged choice with its reason, or write None.
-```
+The spec format is the file `specx/_templates/spec.md` in the project.
+Plan copies that file in section 5. This section adds no other format.
 
 ## 8. Verify
 
-Verify checks one finished task. It uses the verifier model from the settings.
-It never changes code.
+Verify checks one task in review. It uses the verifier model from the settings.
+It never changes code. It never sets a task to `done`.
 
 1. Run the command in section 3 from the project root.
    - If the command exits with status 1, show its error text.
       - Stop.
    - Read the `verifier` line from the output.
-      - Its value is `models.verifier`.
-2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`.
-   - Its row is in `specx/TASKS.md`.
-   - Stop if the status is not `in-progress` or `in-review`.
-      - Show the reason.
-   - Find the task worktree path.
-      - It is `../specx-<task-id>`.
-3. Read the **Behavior** part of the plan's `spec.md`.
-   - Read the **Checks** part of the same file.
-   - List each test case from the **Checks** part.
-   - Find the one requirement in **Behavior** that each test case traces to.
-   - If a test case does not trace to one requirement, show each such test case.
-      - Stop.
-4. Start one verifier subagent in a standalone context.
+   - Its value is `models.verifier`.
+2. Read every `spec.md` from the root down to the task's spec.
+3. Read the task in its spec; read its row in `specx/TASKS.md`.
+   - Stop if the status is not `in-review`; show the reason.
+   - The worktree path is `.specx/<task-id>`.
+   - Stop if that worktree does not exist; show the path.
+4. Check the scope of the change.
+   - Run `git diff --name-only <delivery-branch>...specx/<task-id>` from the project root.
+   - Compare each path with the **Files** list.
+   - If a path is not in the list, stop; show the path.
+5. Build the list of test cases from the **Verification** list of the task.
+   - Stop if a requirement in the task **Covers** field has no test case; show each such requirement.
+   - Stop if a test case traces to no requirement in the spec; show each such test case.
+6. Start one verifier subagent in a standalone context.
    - Set its model to the value of `models.verifier`.
-   - Put the **Behavior** part in its prompt.
+   - Put the covered requirements in its prompt.
+   - Put the acceptance criteria that cite those requirements in its prompt.
    - Put the validated test cases in its prompt.
    - Put the worktree path in its prompt.
-   - Do not add any text from the planner or the executor.
-5. Tell the verifier to run every validated test case in the worktree.
-   - Tell it to record the exact output of each test case.
-   - Tell it to record the exit code of each test case.
+   - Do not put any text from the planner or the executor in its prompt.
+   - Give it a tool set without write or edit tools when the host allows it.
+7. Record the worktree state before the run.
+   - Run `git status --porcelain --untracked-files=all` in the worktree.
+8. Tell the verifier to run every validated test case in the worktree.
+   - Tell it to run each approved quality gate in the spec that the task covers.
+   - Tell it to record the exact output of each test case; record each exit code too.
    - Tell it to never edit a file.
-6. Tell the verifier to report PASS or FAIL for each test case.
-   - Tell it to name the test case for each FAIL.
-   - Tell it to name the file for each FAIL.
-   - Tell it to name the line for each FAIL.
-7. Show the report to the user.
-   - A PASS allows the demo.
-   - A FAIL returns the task to the executor.
-   - Do not change the task status.
-   - Do not commit or merge.
+9. Record the worktree state after the run.
+   - Run the same `git status` command again.
+   - If the output changed, mark every test case FAIL; show the changed paths.
+10. Tell the verifier to report PASS, FAIL, or BLOCKED for each test case.
+    - Tell it to name the test case for each FAIL.
+    - Tell it to name the file for each FAIL.
+    - Tell it to name the line for each FAIL.
+    - Tell it to name the reason for each BLOCKED.
+    - Tell it to mark PASS only when the exit code is 0.
+11. Write the report to `specx/_reviews/<YYYY-MM-DD>-<task-id>.md`.
+    - Write the report in ASD-STE100.
+    - Show the report to the user.
+12. Set the task result.
+    - Derive each result from its exit code; the verifier verdict is a note only.
+    - A PASS allows the demo; keep the status `in-review` until the user approves the demo.
+    - A FAIL or BLOCKED returns the task to the executor.
+      - Update the task status to `in-progress` in the spec, `specx/TASKS.md`, `specx/STATUS.md`.
+      - Add the report path to the task **Log**.
+13. Review each milestone before its demo.
+    - When every task of a milestone has a PASS report, repeat the steps above for the milestone scope.
+    - Use the requirements of the milestone, with the test cases of each task.
+    - If the host has no subagents, state in the demo that the review was not independent.
 
 ## 9. Coding guide
 
@@ -297,7 +306,7 @@ Give this guide to the executor with each task. The executor follows it when it 
 
 You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
 
-Active for the whole session until the user says "stop ponytail" or "normal mode". Switch level: `/ponytail lite|full|ultra`.
+Use this guide for all code you write in the task.
 
 ## Before you write
 
