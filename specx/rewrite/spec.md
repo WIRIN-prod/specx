@@ -2,7 +2,7 @@
 id: ROOT-P1
 title: SpecX rewrite: plan, execute, verify
 status: approved
-version: 4
+version: 5
 parent: ROOT
 depends_on: [ROOT-D43, ROOT-D44, ROOT-D45, ROOT-D46]
 ---
@@ -167,12 +167,14 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Module:** `plugins/specx/scripts/settings.py`. It uses the standard library only. It provides `load_settings(path)`. It returns an object with `question_level`, `planner`, `executor`, and `verifier`.
 - **Errors:** `load_settings` raises `SettingsError` with exactly one of these messages. It runs the checks in the order of the numbered messages.
   1. File missing: `SpecX settings not found at <path>. Run SpecX init.`
-  2. Invalid JSON: `SpecX settings are not valid JSON: <parser message>`
+  2. Invalid JSON: `SpecX settings are not valid JSON: <parser message>`. A file that is not valid UTF-8 uses this message too, with the decoder message.
+  - A path to a directory uses message 1.
   3. Top level is not an object: `SpecX settings must be a JSON object.` Checked before any key.
   4. `models` is not an object: `models must be a JSON object.` Checked before its roles. A missing `models` key counts as a missing object and raises message 4.
   5. Bad level: `question_level must be minimal, balanced, or full.`
   6. Missing model key: `models.<role> is required.`
-  7. Empty model value: `models.<role> must not be empty.`
+  7. Non-string model value: `models.<role> must be a string.` Checked before message 8.
+  8. Empty model value: `models.<role> must not be empty.`
 - **Test:** `plugins/specx/scripts/settings_test.py`, run with `python3 -m unittest`. It has one test per error and one test for a valid file. Each error test fails before the module exists or before the check is added.
 - **CI:** the test runs in the existing CI workflow.
 - **Version:** `plugins/specx/.claude-plugin/plugin.json` moves from 0.5.17 to 0.5.18.

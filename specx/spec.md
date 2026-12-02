@@ -597,6 +597,16 @@ None.
 - **Answer:** "Two messages (Recommended)". (user, 2026-12-02)
 - **Affects:** ROOT-P1-M1
 
+### ROOT-D54: Remaining settings errors
+
+- **Status:** answered (2026-12-02)
+- **Question:** Which messages cover a non-UTF-8 file, a directory path, and a non-string model value?
+- **Options:**
+  - A. Use message 2 for a non-UTF-8 file, message 1 for a directory, and add message "models.<role> must be a string." for a non-string value. (Recommended.)
+  - B. Keep the current behavior.
+- **Answer:** "You answer the open question based on recommendation and compelte the whole task". (user, 2026-12-02). The agent chose option A.
+- **Affects:** ROOT-P1-M1
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
