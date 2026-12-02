@@ -217,7 +217,7 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Naming:** the skill is `plugins/specx/skills/execute-v1/SKILL.md`, command `/specx:execute-v1`, until milestone 7. This follows ROOT-D56.
 - **Steps the skill follows, in order:**
   1. Load the settings with `load_settings`. On `SettingsError`, show the error text and stop (same command form as `plan-v1`).
-  2. Read the task by its ID from the plan's **Tasks** section. Stop if the task status is not `todo` or `in-progress`.
+  2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `todo` or `in-progress`. Check that the user approved the task preview; if not recorded, stop and ask. Set the task status to `in-progress` in the plan's `spec.md` and in its `TASKS.md` row. Show the status change to the user.
   3. Create a git worktree `../specx-<task-id>` on branch `specx/<task-id>`, from the delivery branch the user names.
   4. Start one executor subagent in that worktree. Its model is the value of `models.executor`. Its prompt holds the task text, the files list, the checks, and the coding guide `${CLAUDE_PLUGIN_ROOT}/guides/coding.md`.
   5. The executor changes only the files in the task's files list. If it needs another file, it stops and reports.

@@ -20,7 +20,11 @@ except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
    If the command exits with status 1, show its error text and stop.
    Read the `executor` value in the output. It is `models.executor`.
 
-2. Read the task by its ID from the plan's **Tasks** section. Stop if the task status is not `todo` or `in-progress`. Show the reason.
+2. Read the task by its ID in the **Tasks** section of the plan's `spec.md`. Its row is in `specx/TASKS.md`. Stop if the status is not `todo` or `in-progress`. Show the reason.
+   - Check that the user approved the preview of this task. If the approval is not recorded, stop and ask the user.
+   - Set the task status to `in-progress` in the **Tasks** section of the plan's `spec.md`.
+   - Set the task status to `in-progress` in its row in `specx/TASKS.md`.
+   - Show the status change to the user.
 
 3. Create the git worktree `../specx-<task-id>` on the branch `specx/<task-id>`. Base it on the delivery branch that the user names. Ask the user for the delivery branch if it is not clear.
 
