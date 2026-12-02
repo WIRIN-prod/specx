@@ -26,7 +26,7 @@ Statuses: `draft` → `todo` → `in-progress` → `in-review` → `done`, plus 
 | ROOT-T18 | Stop plan from filling in behavior | bug | — | [ROOT](spec.md) | done | — | ROOT-T17 | [#15](https://github.com/WIRIN-prod/specx/pull/15) |
 | ROOT-T19 | Group questions into rounds | chore | — | [ROOT](spec.md) | done | — | ROOT-T18 | [#16](https://github.com/WIRIN-prod/specx/pull/16) |
 | ROOT-T20 | Use the installed version when a lookup times out | chore | — | [ROOT](spec.md) | done | — | ROOT-T19 | [#17](https://github.com/WIRIN-prod/specx/pull/17) |
-| ROOT-P1-M1 | Read the question level and model settings | feature | 1 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | — | — |
+| ROOT-P1-M1 | Read the question level and model settings | feature | 1 | [ROOT-P1](rewrite/spec.md) | in-review | ROOT-P1 | — | — |
 | ROOT-P1-M2 | Add the coding guide and its NOTICE file | feature | 2 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M1 | — |
 | ROOT-P1-M3 | Write the `plan` command and the plan template | feature | 3 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M2 | — |
 | ROOT-P1-M4 | Write the `execute` command for one task | feature | 4 | [ROOT-P1](rewrite/spec.md) | todo | ROOT-P1 | ROOT-P1-M3 | — |
