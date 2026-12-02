@@ -20,6 +20,8 @@ jobs:
         run: python3 plugins/specx/hooks/guard_test.py
       - name: SpecX settings file is read correctly
         run: python3 -m unittest discover -s plugins/specx/scripts -p 'settings_test.py'
+      - name: Plan template has the six parts and short sentences
+        run: python3 -m unittest discover -s plugins/specx/scripts -p 'plan_template_test.py'
       - name: Coding guide and its notice are present
         run: python3 -m unittest discover -s plugins/specx/scripts -p 'guide_test.py'
       - name: Skills have frontmatter and no unfilled placeholders
