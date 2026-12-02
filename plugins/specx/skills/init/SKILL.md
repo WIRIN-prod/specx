@@ -29,7 +29,7 @@ Init saves the project settings. It asks the user for one model for each role. I
 5. Run `load_settings` on the file. Run this command from the project root:
 
    ```bash
-   python3 -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+   python3 -B -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
 try: print(s.load_settings('specx/settings.json'))
 except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
    ```

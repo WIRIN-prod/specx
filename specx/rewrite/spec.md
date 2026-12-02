@@ -270,12 +270,19 @@ The user approved the task list and every milestone, 2026-12-02. The tasks below
 - **Scope:** the `init` command. The user chooses a model for each role and a question level. The command saves `specx/settings.json`. No other files are written.
 - **Naming:** `plugins/specx/skills/init/SKILL.md`, command `/specx:init`. No old command uses this name.
 - **Steps, in order:**
-  1. Check whether `specx/settings.json` exists. If it exists, show its path and ask the user whether to replace it. Stop if the user says no.
-  2. Ask the user one question round with four questions: the planner model, the executor model, the verifier model, and the question level. The question level options are `minimal`, `balanced` (recommended), and `full`.
-  3. Each model answer is a non-empty string. If an answer is empty, ask again.
-  4. Write `specx/settings.json` with the answers. Use this shape: `{"question_level": <level>, "models": {"planner": <model>, "executor": <model>, "verifier": <model>}}`.
-  5. Run `load_settings` on the file. If it raises `SettingsError`, show the error text and stop.
-  6. Show the saved settings to the user.
+  1. Check whether `specx/settings.json` exists. If it exists, show its path to the user. Ask the user whether to replace it. Stop if the user does not choose replace.
+  2. Ask the user one question round with four questions. Question 1 sets `models.planner`. Question 2 sets `models.executor`. Question 3 sets `models.verifier`. Question 4 sets `question_level`, with the options minimal, balanced (recommended), or full.
+  3. Check that each model answer is a non-empty string. If an answer is empty, ask the user again for that answer.
+  4. Write `specx/settings.json` with this shape: `{"question_level": <level>, "models": {"planner": <model>, "executor": <model>, "verifier": <model>}}`.
+  5. Run `load_settings` on the file with this command, from the project root. If the command exits with status 1, show its error text. Stop.
+
+     ```bash
+     python3 -B -c "import sys; sys.path.insert(0, '${CLAUDE_PLUGIN_ROOT}/scripts'); import settings as s
+     try: print(s.load_settings('specx/settings.json'))
+     except s.SettingsError as e: print(e, file=sys.stderr); sys.exit(1)"
+     ```
+
+  6. Show the saved settings to the user. Show the `question_level` value and each value in `models`.
 - **Test:** `plugins/specx/scripts/init_test.py`, run with `python3 -m unittest`. It has three tests:
   1. The skill has the six steps, in order.
   2. The skill contains `load_settings`, `models`, `question_level`, and `balanced`.
