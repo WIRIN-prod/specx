@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 
 PLUGIN = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATUSES = ("draft", "todo", "in-progress", "blocked", "in-review", "done", "cancelled")
+PRIORITIES = ("urgent", "high", "medium", "low")
 TYPES = ("feature", "bug", "chore", "spike")
 ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9._-]*$")
 GATE_BEGIN = "# >>> specx (managed by SpecX; do not edit this block)"
@@ -144,7 +145,7 @@ def problems(root, data):
     """Return a list of problem strings; empty means valid."""
     out, seen, tasks = [], set(), data["tasks"]
     base = specx_dir(root)
-    by_id = {}
+    by_id, ranked = {}, {}
     for i, t in enumerate(tasks):
         label = f"task #{i + 1}"
         if not isinstance(t, dict):
@@ -163,6 +164,18 @@ def problems(root, data):
             out.append(f"{label} has an unknown status.")
         if t.get("type") not in TYPES:
             out.append(f"{label} has an unknown type.")
+        priority = t.get("priority", "medium")
+        if priority not in PRIORITIES:
+            out.append(f"{label} has an unknown priority.")
+        rank = t.get("rank")
+        if rank is not None and (type(rank) is not int or rank < 1):
+            out.append(f"{label} has an invalid rank.")
+        elif rank is not None and t.get("status") in STATUSES and priority in PRIORITIES:
+            key =(t.get("status"), priority, rank)
+            if key in ranked:
+                out.append(f"{ranked[key]} and {label} have the same rank in {key[0]}/{priority}.")
+            else:
+                ranked[key] = label
         deps = t.get("depends_on", [])
         if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
             out.append(f"{label} depends_on must be a list of ids.")
@@ -243,6 +256,10 @@ def cmd_wave(args):
 def cmd_task_set(args):
     if args.status is not None and args.status not in STATUSES:
         raise SpecxError(f"status must be one of: {', '.join(STATUSES)}.")
+    if args.priority is not None and args.priority not in PRIORITIES:
+        raise SpecxError(f"priority must be one of: {', '.join(PRIORITIES)}.")
+    if args.rank is not None and not (re.fullmatch(r"[0-9]+", args.rank) and int(args.rank) >= 1):
+        raise SpecxError("rank must be a whole number from 1.")
     os.makedirs(specx_dir(args.root), exist_ok=True)
     lock_path = os.path.join(specx_dir(args.root), ".tasks.lock")
     with open(lock_path, "w") as lock:
@@ -254,6 +271,10 @@ def cmd_task_set(args):
         changes = {}
         if args.status is not None:
             changes["status"] = args.status
+        if args.priority is not None:
+            changes["priority"] = args.priority
+        if args.rank is not None:
+            changes["rank"] = int(args.rank)
         for key in ("agent", "branch", "pr", "note"):
             value = getattr(args, key)
             if value is not None:
@@ -309,6 +330,8 @@ def build_parser():
     s = ts.add_parser("set")
     s.add_argument("id")
     s.add_argument("--status")
+    s.add_argument("--priority")
+    s.add_argument("--rank")
     s.add_argument("--agent")
     s.add_argument("--branch")
     s.add_argument("--pr")

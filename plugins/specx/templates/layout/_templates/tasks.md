@@ -10,6 +10,8 @@ Each entry in `tasks.json` has these fields.
 | `spec` | Path of the spec that describes the task, relative to `.specx/`. |
 | `milestone` | Milestone ID, or `null`. |
 | `status` | `draft`, `todo`, `in-progress`, `blocked`, `in-review`, `done`, or `cancelled`. |
+| `priority` | `urgent`, `high`, `medium`, or `low`. A missing value means `medium`. |
+| `rank` | A whole number from 1, or absent. Unique within the same `status` and `priority`. Only ranked tasks are checked. |
 | `depends_on` | IDs that must be `done` or `in-review` before the task starts. |
 | `files` | Paths the task may change. Required when the status is `todo`. |
 | `agent` | Name of the agent that works on the task, or `null`. |

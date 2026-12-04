@@ -186,6 +186,65 @@ class CliTest(unittest.TestCase):
         before = read_tasks(root)[0]
         self.assertEqual(before["status"], "todo")
 
+    def test_validate_reports_priority_rank_and_duplicate_defects(self):
+        # BOARD-AC11: one unknown priority, one invalid rank, one duplicate rank.
+        bad_priority = dict(task("AUTH-T1"), priority="critical")
+        bad_rank = dict(task("AUTH-T2"), rank=0)
+        root = make_project([bad_priority, bad_rank, dict(task("AUTH-T3"), rank=1),
+                             dict(task("AUTH-T4"), rank=1)])
+        code, _, err = run(root, "validate")
+        self.assertEqual(code, 1)
+        self.assertEqual(err.splitlines(), [
+            "AUTH-T1 has an unknown priority.",
+            "AUTH-T2 has an invalid rank.",
+            "AUTH-T3 and AUTH-T4 have the same rank in todo/medium.",
+        ])
+
+    def test_unranked_tasks_are_not_duplicates(self):
+        root = make_project([task("AUTH-T1"), task("AUTH-T2")])
+        code, out, err = run(root, "validate")
+        self.assertEqual(code, 0, err)
+
+    def test_missing_priority_counts_as_medium_for_duplicates(self):
+        root = make_project([dict(task("AUTH-T1"), rank=1), dict(task("AUTH-T2"), priority="medium", rank=1)])
+        code, _, err = run(root, "validate")
+        self.assertEqual(code, 1)
+        self.assertEqual(err.splitlines(), ["AUTH-T1 and AUTH-T2 have the same rank in todo/medium."])
+
+    def test_unhashable_status_or_priority_is_reported_not_crashed(self):
+        root = make_project([dict(task("AUTH-T1"), rank=1, status=["todo"]),
+                             dict(task("AUTH-T2"), rank=1, priority=["high"])])
+        code, _, err = run(root, "validate")
+        self.assertEqual(code, 1)
+        self.assertIn("AUTH-T1 has an unknown status.", err)
+        self.assertIn("AUTH-T2 has an unknown priority.", err)
+
+    def test_task_set_stores_priority_and_rank(self):
+        root = make_project([task("AUTH-T1")])
+        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "high", "--rank", "2")
+        self.assertEqual(code, 0, err)
+        saved = read_tasks(root)[0]
+        self.assertEqual(saved["priority"], "high")
+        self.assertEqual(saved["rank"], 2)
+
+    def test_task_set_rejects_bad_priority_and_rank(self):
+        root = make_project([task("AUTH-T1")])
+        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "critical")
+        self.assertEqual(code, 1)
+        self.assertIn("priority must be one of: urgent, high, medium, low.", err)
+        for bad in ("0", "-1", "1.5", "x", ""):
+            code, _, err = run(root, "task", "set", "AUTH-T1", "--rank", bad)
+            self.assertEqual(code, 1, bad)
+            self.assertIn("rank must be a whole number from 1.", err)
+        self.assertNotIn("rank", read_tasks(root)[0])
+
+    def test_task_set_refuses_a_duplicate_rank(self):
+        root = make_project([dict(task("AUTH-T1"), rank=1), task("AUTH-T2")])
+        code, _, err = run(root, "task", "set", "AUTH-T2", "--rank", "1")
+        self.assertEqual(code, 1)
+        self.assertEqual(err.splitlines(), ["AUTH-T1 and AUTH-T2 have the same rank in todo/medium."])
+        self.assertNotIn("rank", read_tasks(root)[1])
+
     def test_render_copies_the_board_page(self):
         root = make_project([task("AUTH-T1", "done", files=[])])
         code, out, _ = run(root, "render")
