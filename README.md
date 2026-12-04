@@ -9,6 +9,7 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 | `/specx:init` | Creates `.specx/`. Saves the models, the question level, and whether git tracks `.specx`. Writes the board. |
 | `/specx:plan` | Writes one feature spec and its tasks for one phase. Writes no application code. |
 | `/specx:execute` | Builds every approved task in parallel waves, one git worktree and one pull request per task. Stops when nothing is left to build. |
+| `/specx:board` | Rebuilds the board and opens it in the browser. It shows the live task list and each task's status. |
 | `/specx:review` | Checks each finished task with a standalone verifier, and reviews each milestone with end-to-end and security checks. |
 
 ## The board

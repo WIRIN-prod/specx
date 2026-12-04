@@ -15,7 +15,7 @@ PLUGIN = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import specx  # noqa: E402
 
-SKILLS = ("specx", "init", "plan", "execute", "review")
+SKILLS = ("specx", "init", "plan", "execute", "review", "board")
 
 
 def read_text(path):
