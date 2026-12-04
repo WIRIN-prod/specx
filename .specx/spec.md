@@ -653,6 +653,60 @@ None.
 - **Supersedes:** ROOT-D4 (worktree location)
 - **Affects:** ROOT-P1 (milestones 4 and 5), ROOT-T21
 
+### ROOT-D60: Board toolchain
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which toolchain should the SpecX board use: plain TypeScript, React with Vite, or Next.js?
+- **Options:**
+  1. Plain TypeScript, no framework, compiled with `tsc` into one file that ships with the plugin.
+  2. React and Vite. Closer to itsaplan, with more packages and a dev server.
+  3. Next.js, as itsaplan uses. A full app framework; heavier than the board needs.
+- **Answer:** "we should go with typescript so its more details and we can keep it simple" (user, 2026-12-04). Selected: option 1, plain TypeScript, no framework.
+- **Affects:** the board phase (to be planned)
+
+### ROOT-D61: Saving a priority change from the board
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should a drag change a task's priority?
+- **Options:**
+  1. A local server, started by the board command, bound to localhost only. Each drag saves to `tasks.json` at once.
+  2. A save file. The browser keeps the new order, and a command writes it into `tasks.json`.
+  3. Read-only. Priority is set with `specx.py task set --priority`.
+- **Answer:** "Local server" (user, 2026-12-04). Selected: option 1.
+- **Affects:** the board phase (to be planned). Port, origin checks, and security checks are open for planning.
+
+### ROOT-D62: Priority levels
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which priority levels should a task have?
+- **Options:**
+  1. Low, medium, high, urgent. The levels itsaplan uses.
+  2. P0 to P3, with P0 the most urgent.
+- **Answer:** "Low, medium, high, urgent" (user, 2026-12-04). Selected: option 1.
+- **Affects:** the board phase (to be planned); the `tasks.json` fields.
+
+### ROOT-D63: Where a card may be dragged
+
+- **Status:** answered (2026-12-04)
+- **Question:** Where may a card be dragged on the board?
+- **Options:**
+  1. Inside its own lane only. A drag reorders or sets priority. Status changes stay with `specx.py task set`.
+  2. Between lanes, including To do. A drag can change status.
+- **Answer:** "Inside a lane only" (user, 2026-12-04). Selected: option 1, with the one exception in ROOT-D64.
+- **Affects:** the board phase (to be planned).
+
+### ROOT-D64: Dragging a card into To do
+
+- **Status:** answered (2026-12-04)
+- **Question:** Dragging a card into To do should queue it, so an agent picks it up. Which cards may be dragged there?
+- **Options:**
+  1. Draft cards whose spec is approved. The board runs `specx.py task set --status todo` for that card.
+  2. Draft cards from any spec. This would queue work before its spec is approved.
+  3. No drag into To do. Queuing stays with `/specx:execute` and the CLI.
+- **Answer:** "I meant to move them on board so agent picks it up" (user, 2026-12-04), then "Draft cards whose spec is approved" (user, 2026-12-04). Selected: option 1.
+- **Agent reading, not yet confirmed by the user:** this is the one drag that crosses lanes. It is the exception to ROOT-D63.
+- **Affects:** the board phase (to be planned). The approval rule for specs in section 6 of `RULES.md`.
+
 ## 10. Tasks
 
 ### ROOT-T1: Align SpecX workflows with agent-skills
