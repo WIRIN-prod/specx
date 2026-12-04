@@ -707,6 +707,77 @@ None.
 - **Agent reading, not yet confirmed by the user:** this is the one drag that crosses lanes. It is the exception to ROOT-D63.
 - **Affects:** the board phase (to be planned). The approval rule for specs in section 6 of `RULES.md`.
 
+### ROOT-D65: Security level for the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which OWASP ASVS version and level should the board's local server meet?
+- **Options:**
+  1. ASVS 5.0, level 1. The baseline checks for a local tool.
+  2. ASVS 5.0, level 2. Adds stronger checks for sessions, cryptography, and logging.
+- **Answer:** "ASVS 5.0, level 1 (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D66: Port of the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should the local server choose its port?
+- **Options:**
+  1. Fixed port 8787. If the port is taken, the command stops and names it.
+  2. A free port chosen by the OS, printed on start.
+- **Answer:** "Fixed port 8787 (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D67: Test levels for the board phase
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which test levels should the BOARD phase require?
+- **Options:**
+  1. Unit, integration, and end-to-end. The browser test for drag and drop uses Playwright.
+  2. Unit and integration only. Drag and drop is checked by hand.
+- **Answer:** "Unit, integration, and end-to-end (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D68: Priority of a task with no stored priority
+
+- **Status:** answered (2026-12-04)
+- **Question:** What priority should a task have when `tasks.json` does not store one?
+- **Options:**
+  1. medium. Existing tasks get medium until someone drags them.
+  2. No priority. Existing tasks sit in a separate group until someone sets one.
+- **Answer:** "medium (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); the `tasks.json` fields (ROOT-D62)
+
+### ROOT-D69: Drag model inside a lane
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should a drop inside a lane express both the card's order and its priority?
+- **Options:**
+  1. Priority bands inside each lane: urgent, high, medium, low. A drop into a band sets its priority. A drop inside a band sets its order.
+  2. A priority dropdown on each card. A drop inside a lane only sets the order.
+  3. Order only, with no priority levels. This reverses ROOT-D62.
+- **Answer:** "Priority bands inside each lane (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D61, ROOT-D62, ROOT-D63
+
+### ROOT-D70: Storing the order inside a lane
+
+- **Status:** answered (2026-12-04)
+- **Question:** Where should the order inside a lane or band be stored?
+- **Options:**
+  1. An integer `rank` field. A drop renumbers the cards in that lane.
+  2. A fractional key. A drop writes a key between its two neighbors.
+- **Answer:** "Integer `rank` field (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); the `tasks.json` fields
+
+### ROOT-D71: Request check on the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should the local server refuse requests from other web pages?
+- **Options:**
+  1. Origin check only. A write is accepted only when its Origin header is `http://localhost:8787` or `http://127.0.0.1:8787`.
+  2. Origin check and a token. The server prints a random token in the board URL, and each write must send it.
+- **Answer:** "Origin check only (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D65
+
 ## Milestones
 
 | Phase | Name | Goal | Milestone | Check | Spec folder | Status |
