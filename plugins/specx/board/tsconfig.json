@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "none",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "strict": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "outFile": "index.js",
+    "rootDir": "src",
+    "types": [],
+    "noEmitOnError": true,
+    "ignoreDeprecations": "6.0"
+  },
+  "files": [
+    "src/index.ts"
+  ]
+}

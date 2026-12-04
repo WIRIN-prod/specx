@@ -7,11 +7,13 @@ description: Open the SpecX board in the browser to see the current task list an
 
 Board opens the task board for this project. It writes no spec, no task, and no code. The board page reloads its data every few seconds while it is open, so it shows live status.
 
+To change priority or order, start the board server with `specx.py board`. The page then saves each drag or key move to `.specx/tasks.json`. Only a draft task with an approved spec can move to To do from the board.
+
 ## Steps
 
 1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . validate`. Stop on any problem and show it. Run `/specx:init` first if `.specx` is missing.
 2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . render`. It prints the board path.
-3. Open that path in the user's browser.
+3. Open that path in the user's browser. Tell the user to start `specx.py board` for changes. Show the URL `http://localhost:8787/`.
    - Linux: run `xdg-open <path>`.
    - macOS: run `open <path>`.
    - If neither command exists, show the path and tell the user to open it.

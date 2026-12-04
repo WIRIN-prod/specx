@@ -661,7 +661,23 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 
 ## 12. Assumptions
 
-None yet. The behaviors that need your confirmation are in BOARD-D3.
+Assumptions made while building BOARD-T1 to BOARD-T8. Each one is an implementation detail, and you can change it.
+
+1. A board move adds the marker ` (board)` to every log entry it writes, not only to the status entry (BOARD-AC2). Reason: AC2 shows the marker on a status entry, and one rule keeps all board entries the same.
+2. Alt+Left and Alt+Right keep the card's old position in the new band, or add it at the end when the band is shorter. Reason: the spec does not set the rank for a band change by key.
+3. A move that changes nothing returns the task and writes no file (section 6.4). Reason: the same rule applies to the server and to `task set`.
+4. A refused move returns a JSON body with `error.code` and `error.message`. Reason: section 6.3 gives the codes and messages but not the body shape.
+5. The server answers a request with an unknown or missing Host with 403 `forbidden_origin`. Reason: BOARD-R22 names the Host check but not the code.
+6. The page script is one file, `index.js`, built by `tsc` with `outFile`. TypeScript 6.0.3 needs `ignoreDeprecations: "6.0"` for this option. `outFile` is removed in TypeScript 7, so a later upgrade must change the build.
+7. The page uses `@types/node` 24.19.4 for the `node:test` types, and `typescript` 6.0.3 and `@playwright/test` 1.65.2, both exact. `@types/node` is a new package that the spec does not list. Reason: the unit tests need Node types to compile. Listed here for your review under BOARD-D4.
+8. The CI job uses Node 24.23.0, the newest 24 patch on build day (BOARD-D4).
+9. The content security policy is `default-src 'none'` with `script-src 'self'`, and `style-src 'self' 'unsafe-inline'`, because the page styles are inline. Reason: BOARD-R26 names the header but not its value.
+10. The CI job runs `npm audit --audit-level=high` as a blocking step (BOARD-D2). Section 6.10 lists four gates and does not list this one. Reason: BOARD-D2 answers the audit gate, and section 6.9 cites it.
+11. The `test-build` folder and `node_modules` are ignored by git (BOARD-T4 step 7 names `node_modules` only).
+12. The cancelled lane is a collapsed `details` element after the six lanes. Reason: BOARD-R6 says one collapsed lane at the end.
+13. The ASVS 5.0 requirement IDs in section 6.8 are not listed. Reason: section 6.8 says the executor copies them before review, and no online check was run in this release. Not checked.
+
+Not checked: dependency audit beyond the high and critical gate, secret scan, and the ASVS 5.0 IDs (see item 13).
 
 ## 13. Change log
 

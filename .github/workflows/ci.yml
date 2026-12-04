@@ -43,3 +43,27 @@ jobs:
               m = re.search(r"<!-- specx:rules:begin -->\n(.*?)\n<!-- specx:rules:end -->", text, re.S)
               assert m and m.group(1).strip() == rules, f"{name} rules differ from plugin rules"
           PY
+  board:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/specx/board
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.23.0"
+          cache: npm
+          cache-dependency-path: plugins/specx/board/package-lock.json
+      - name: Install board dependencies from the lock file
+        run: npm ci
+      - name: Board page typechecks
+        run: npm run typecheck
+      - name: Board unit tests pass
+        run: npm test
+      - name: Board dependencies have no high or critical advisory
+        run: npm audit --audit-level=high
+      - name: Install Chromium for the end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: Board end-to-end tests pass
+        run: npm run e2e

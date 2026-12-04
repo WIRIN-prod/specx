@@ -9,15 +9,20 @@ Commands:
   wave       print the tasks that can be built now, as JSON
   task set   update one task, validate, log the change, and re-render the board
   render     write .specx/board/tasks.js and the board page
+  board      serve the board on 127.0.0.1:8787 and save moves from it
 """
 import argparse
+import errno
 import fcntl
 import json
 import os
 import re
 import shutil
 import sys
+import traceback
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit
 
 PLUGIN = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATUSES = ("draft", "todo", "in-progress", "blocked", "in-review", "done", "cancelled")
@@ -28,6 +33,17 @@ GATE_BEGIN = "# >>> specx (managed by SpecX; do not edit this block)"
 GATE_END = "# <<< specx (managed by SpecX)"
 ROLES = ("planner", "executor", "verifier")
 LEVELS = ("minimal", "balanced", "full")
+BOARD_PORT = 8787
+ALLOWED_ORIGINS = (f"http://localhost:{BOARD_PORT}", f"http://127.0.0.1:{BOARD_PORT}")
+ALLOWED_HOSTS = (f"localhost:{BOARD_PORT}", f"127.0.0.1:{BOARD_PORT}")
+MAX_BODY = 4096
+BOARD_FILES = {"/": "index.html", "/index.js": "index.js", "/tasks.js": "tasks.js"}
+BOARD_HEADERS = (
+    ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
+)
 
 
 class SpecxError(Exception):
@@ -330,7 +346,7 @@ def _spec_approved(root, task):
     return end is not None and "status: approved" in (line.strip() for line in lines[1:end])
 
 
-def move_task(root, task_id, priority=None, rank=None, status=None):
+def move_task(root, task_id, priority=None, rank=None, status=None, via=None):
     """Move a task by band (priority and rank) or to To do (status todo). Raises MoveError when refused."""
     form_error = "Send priority and rank, or status todo."
     if status is None and (priority is None or rank is None):
@@ -387,6 +403,8 @@ def move_task(root, task_id, priority=None, rank=None, status=None):
                 if a != b:
                     changed = True
                     text = f"{field}: {a if a is not None else 'none'} -> {b}"
+                    if via == "board":
+                        text += " (board)"
                     t.setdefault("log", []).append({"time": stamp, "text": text})
         if not changed:
             return task
@@ -404,8 +422,8 @@ def render(root):
     data = read_tasks(root)
     board = os.path.join(specx_dir(root), "board")
     os.makedirs(board, exist_ok=True)
-    src = os.path.join(PLUGIN, "board", "index.html")
-    shutil.copyfile(src, os.path.join(board, "index.html"))
+    for name in ("index.html", "index.js"):
+        shutil.copyfile(os.path.join(PLUGIN, "board", name), os.path.join(board, name))
     payload = {"generatedAt": now(), "tasks": data["tasks"]}
     tmp = os.path.join(board, "tasks.js.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
@@ -416,6 +434,128 @@ def render(root):
 
 def cmd_render(args):
     print("board: " + render(args.root))
+
+
+class BoardHandler(BaseHTTPRequestHandler):
+    """Serves the board files and the move route. Every answer has the headers of BOARD-R26."""
+
+    server_version = "specx-board"
+    sys_version = ""
+
+    def log_message(self, fmt, *args):
+        pass  # each handler writes its own line
+
+    def _send(self, status, data, content_type, task_id=None):
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        for name, value in BOARD_HEADERS:
+            self.send_header(name, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+        line = f"{self.command} {urlsplit(self.path).path} {status}" + (f" {task_id}" if task_id else "")
+        print(line, flush=True)
+
+    def _error(self, status, code, message, task_id=None):
+        body = json.dumps({"error": {"code": code, "message": message}}, ensure_ascii=False)
+        self._send(status, body, "application/json; charset=utf-8", task_id)
+
+    def _guard(self):
+        """Return True when the Host and Origin headers are allowed (BOARD-R21, BOARD-R22)."""
+        origin = self.headers.get("Origin")
+        bad_origin = origin is not None and origin not in ALLOWED_ORIGINS
+        missing_origin = self.command == "POST" and origin is None
+        if self.headers.get("Host") not in ALLOWED_HOSTS or bad_origin or missing_origin:
+            shown = (origin or "").replace("\r", "").replace("\n", "")[:200]
+            print(f"denied {self.command} {self.path} origin={shown}", file=sys.stderr, flush=True)
+            self._error(403, "forbidden_origin", "Requests must come from the board page.")
+            return False
+        return True
+
+    def _run(self, action):
+        """Run one request. An unexpected error gives the generic 500 answer (BOARD-R29)."""
+        try:
+            action()
+        except Exception:
+            traceback.print_exc()
+            self._error(500, "internal_error", "The board could not save the change.")
+
+    def _get(self):
+        if not self._guard():
+            return
+        name = BOARD_FILES.get(urlsplit(self.path).path)
+        if name is None:
+            return self._error(404, "not_found", "Not found.")
+        with open(os.path.join(self.server.board_dir, name), "rb") as f:
+            data = f.read()
+        kind = "text/html; charset=utf-8" if name.endswith(".html") else "application/javascript; charset=utf-8"
+        self._send(200, data, kind)
+
+    def _post(self):
+        if not self._guard():
+            return
+        match = re.fullmatch(r"/api/tasks/([^/]+)/move", urlsplit(self.path).path)
+        if match is None:
+            return self._error(404, "not_found", "Not found.")
+        task_id = match.group(1)
+        if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+            return self._error(415, "unsupported_media_type", "Send the request as application/json.")
+        length = self.headers.get("Content-Length", "0")
+        if not length.isdigit():
+            return self._error(400, "invalid_input", "The request is not valid JSON.")
+        if int(length) > MAX_BODY:
+            return self._error(413, "body_too_large", "The request is larger than 4096 bytes.")
+        try:
+            body = json.loads(self.rfile.read(int(length)).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return self._error(400, "invalid_input", "The request is not valid JSON.", task_id)
+        form_error = "Send priority and rank, or status todo."
+        if not isinstance(body, dict) or set(body) not in ({"status"}, {"priority", "rank"}):
+            return self._error(400, "invalid_input", form_error, task_id)
+        try:
+            task = move_task(self.server.specx_root, task_id, via="board", **body)
+        except MoveError as e:
+            return self._error(e.http_status, e.code, str(e), task_id)
+        self._send(200, json.dumps({"task": task}, ensure_ascii=False), "application/json; charset=utf-8", task_id)
+
+    def _not_allowed(self):
+        self._error(405, "method_not_allowed", "Use GET or POST.")
+
+    def do_GET(self):
+        self._run(self._get)
+
+    def do_POST(self):
+        self._run(self._post)
+
+    do_PUT = do_DELETE = do_PATCH = do_HEAD = do_OPTIONS = _not_allowed
+
+
+def make_board_server(root):
+    """Bind 127.0.0.1 on BOARD_PORT. Raise SpecxError when the port is in use."""
+    try:
+        httpd = HTTPServer(("127.0.0.1", BOARD_PORT), BoardHandler)
+    except OSError as e:
+        if e.errno == errno.EADDRINUSE:
+            raise SpecxError(f"Port {BOARD_PORT} is in use. Stop the other process and run again.")
+        raise
+    httpd.specx_root = os.path.abspath(root)
+    httpd.board_dir = os.path.join(specx_dir(root), "board")
+    return httpd
+
+
+def cmd_board(args):
+    render(args.root)
+    httpd = make_board_server(args.root)
+    print(f"Board: http://localhost:{BOARD_PORT}/", flush=True)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
 
 
 def build_parser():
@@ -430,6 +570,7 @@ def build_parser():
     sub.add_parser("validate").set_defaults(func=cmd_validate)
     sub.add_parser("wave").set_defaults(func=cmd_wave)
     sub.add_parser("render").set_defaults(func=cmd_render)
+    sub.add_parser("board").set_defaults(func=cmd_board)
     t = sub.add_parser("task")
     ts = t.add_subparsers(dest="task_command", required=True)
     s = ts.add_parser("set")
