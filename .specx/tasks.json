@@ -493,6 +493,222 @@
       "pr": null,
       "updated": null,
       "log": []
+    },
+    {
+      "id": "BOARD-T1",
+      "title": "Add priority and rank fields and their validation",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [],
+      "files": [
+        "plugins/specx/scripts/specx.py",
+        "plugins/specx/scripts/test_specx.py",
+        "plugins/specx/templates/layout/_templates/tasks.md"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T2",
+      "title": "Move a task by band, rank, or queue",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T1"
+      ],
+      "files": [
+        "plugins/specx/scripts/specx.py",
+        "plugins/specx/scripts/test_specx.py"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T3",
+      "title": "Serve the board from specx.py board",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T2"
+      ],
+      "files": [
+        "plugins/specx/scripts/specx.py",
+        "plugins/specx/scripts/test_specx.py"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T4",
+      "title": "Build the TypeScript board page",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T3"
+      ],
+      "files": [
+        "plugins/specx/board/index.html",
+        "plugins/specx/board/src/render.ts",
+        "plugins/specx/board/src/types.ts",
+        "plugins/specx/board/src/index.ts",
+        "plugins/specx/board/tsconfig.json",
+        "plugins/specx/board/package.json",
+        "plugins/specx/board/package-lock.json",
+        "plugins/specx/board/index.js",
+        "plugins/specx/board/test/render.test.ts",
+        "plugins/specx/scripts/specx.py",
+        ".gitignore"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T5",
+      "title": "Drag, drop, keyboard moves, and the POST",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T2",
+        "BOARD-T4"
+      ],
+      "files": [
+        "plugins/specx/board/src/interaction.ts",
+        "plugins/specx/board/src/api.ts",
+        "plugins/specx/board/src/index.ts",
+        "plugins/specx/board/test/interaction.test.ts",
+        "plugins/specx/board/index.js"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T6",
+      "title": "Unit tests and checks for the page code",
+      "type": "chore",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T5"
+      ],
+      "files": [
+        "plugins/specx/board/package.json",
+        "plugins/specx/board/test/links.test.ts",
+        "plugins/specx/board/test/text.test.ts"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T7",
+      "title": "End-to-end tests with Playwright",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T6"
+      ],
+      "files": [
+        "plugins/specx/board/playwright.config.ts",
+        "plugins/specx/board/e2e/board.spec.ts",
+        "plugins/specx/board/package.json"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
+    },
+    {
+      "id": "BOARD-T8",
+      "title": "CI checks, release 2.6.0, and documentation",
+      "type": "chore",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T7"
+      ],
+      "files": [
+        ".github/workflows/ci.yml",
+        "plugins/specx/skills/board/SKILL.md",
+        "README.md",
+        "plugins/specx/.claude-plugin/plugin.json"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     }
   ]
 }

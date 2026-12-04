@@ -2,7 +2,7 @@
 id: ROOT
 title: SpecX
 status: approved
-version: 14
+version: 16
 parent: none
 depends_on: []
 ---
@@ -706,6 +706,155 @@ None.
 - **Answer:** "I meant to move them on board so agent picks it up" (user, 2026-12-04), then "Draft cards whose spec is approved" (user, 2026-12-04). Selected: option 1.
 - **Agent reading, not yet confirmed by the user:** this is the one drag that crosses lanes. It is the exception to ROOT-D63.
 - **Affects:** the board phase (to be planned). The approval rule for specs in section 6 of `RULES.md`.
+
+### ROOT-D65: Security level for the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which OWASP ASVS version and level should the board's local server meet?
+- **Options:**
+  1. ASVS 5.0, level 1. The baseline checks for a local tool.
+  2. ASVS 5.0, level 2. Adds stronger checks for sessions, cryptography, and logging.
+- **Answer:** "ASVS 5.0, level 1 (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D66: Port of the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should the local server choose its port?
+- **Options:**
+  1. Fixed port 8787. If the port is taken, the command stops and names it.
+  2. A free port chosen by the OS, printed on start.
+- **Answer:** "Fixed port 8787 (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D67: Test levels for the board phase
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which test levels should the BOARD phase require?
+- **Options:**
+  1. Unit, integration, and end-to-end. The browser test for drag and drop uses Playwright.
+  2. Unit and integration only. Drag and drop is checked by hand.
+- **Answer:** "Unit, integration, and end-to-end (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D68: Priority of a task with no stored priority
+
+- **Status:** answered (2026-12-04)
+- **Question:** What priority should a task have when `tasks.json` does not store one?
+- **Options:**
+  1. medium. Existing tasks get medium until someone drags them.
+  2. No priority. Existing tasks sit in a separate group until someone sets one.
+- **Answer:** "medium (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); the `tasks.json` fields (ROOT-D62)
+
+### ROOT-D69: Drag model inside a lane
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should a drop inside a lane express both the card's order and its priority?
+- **Options:**
+  1. Priority bands inside each lane: urgent, high, medium, low. A drop into a band sets its priority. A drop inside a band sets its order.
+  2. A priority dropdown on each card. A drop inside a lane only sets the order.
+  3. Order only, with no priority levels. This reverses ROOT-D62.
+- **Answer:** "Priority bands inside each lane (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D61, ROOT-D62, ROOT-D63
+
+### ROOT-D70: Storing the order inside a lane
+
+- **Status:** answered (2026-12-04)
+- **Question:** Where should the order inside a lane or band be stored?
+- **Options:**
+  1. An integer `rank` field. A drop renumbers the cards in that lane.
+  2. A fractional key. A drop writes a key between its two neighbors.
+- **Answer:** "Integer `rank` field (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); the `tasks.json` fields
+
+### ROOT-D71: Request check on the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** How should the local server refuse requests from other web pages?
+- **Options:**
+  1. Origin check only. A write is accepted only when its Origin header is `http://localhost:8787` or `http://127.0.0.1:8787`.
+  2. Origin check and a token. The server prints a random token in the board URL, and each write must send it.
+- **Answer:** "Origin check only (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D65
+
+### ROOT-D72: Runtime of the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which runtime should the board's local server use?
+- **Options:**
+  1. Python standard library, in `specx.py`. No new runtime. It calls the same locked, validated code as `task set`.
+  2. TypeScript on Node. A second runtime. The server and the page share types.
+- **Answer:** "Python standard library, in specx.py (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D73: TypeScript version
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which TypeScript version should the board pin?
+- **Options:**
+  1. `typescript` 6.0.3, exact pin. The version itsaplan declares.
+  2. `typescript` ^6.0.3, a range. Minor releases can change the compiled output.
+- **Answer:** "typescript 6.0.3, exact pin (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D74: Package manager for the board build
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which package manager should the board's build use?
+- **Options:**
+  1. npm, with `package-lock.json` committed.
+  2. bun, the tool itsaplan uses for its API.
+- **Answer:** "npm, with package-lock.json committed (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D75: End-to-end test tool for the board
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which tool should run the end-to-end drag-and-drop test?
+- **Options:**
+  1. `@playwright/test` on Node, pinned.
+  2. Python `playwright`, called from `test_specx.py`.
+- **Answer:** "@playwright/test on Node, pinned (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D67
+
+### ROOT-D76: Checks in CI
+
+- **Status:** answered (2026-12-04)
+- **Question:** Should CI run the typecheck, the unit tests, and the end-to-end test on every pull request?
+- **Options:**
+  1. Yes, on every pull request.
+  2. Typecheck and unit tests only. The end-to-end test runs by hand.
+- **Answer:** "Yes, on every pull request (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); `.github/workflows/ci.yml`
+
+### ROOT-D77: Failure policy of the board checks
+
+- **Status:** answered (2026-12-04)
+- **Question:** If the typecheck, unit tests, or end-to-end test fails in CI, what should happen?
+- **Options:**
+  1. Block the pull request.
+  2. Warn only.
+- **Answer:** "Block the pull request (Recommended)" (user, 2026-12-04). Selected: option 1. Each check is a binding quality gate under SpecX rule 9.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D76
+
+### ROOT-D78: Node.js line for the board build
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which Node.js version should the board's build and tests pin?
+- **Options:**
+  1. Node 24 LTS. The current long-term support line.
+  2. Node 22 LTS. The previous long-term support line.
+- **Answer:** "Node 24 LTS (Recommended)" (user, 2026-12-04). Selected: option 1. The exact patch version is recorded as an assumption in the task-board spec for your review.
+- **Affects:** BOARD (task-board spec, to be written)
+
+## Milestones
+
+| Phase | Name | Goal | Milestone | Check | Spec folder | Status |
+|---|---|---|---|---|---|---|
+| BOARD | Task board | The SpecX board shows tasks as a build board and lets the user set priority by drag, in TypeScript (ROOT-D60 to ROOT-D64). | BOARD-M1: the board works end to end | Run `/specx:board`, drag a card inside its lane, and see the new priority in `.specx/tasks.json`. | `.specx/task-board/` | approved (2026-12-04) |
+
+The spec folder is `task-board`, not `board`, because `.specx/board/` holds the generated board files.
 
 ## 10. Tasks
 
@@ -1465,5 +1614,6 @@ Review plan step 4. It names the fallback.
 | 13 | 2026-11-08 | Rule 10: text in table cells follows STE; EARS keywords are technical terms (review F1) | user |
 | 14 | 2026-11-18 | Fixes from the ROOT-T5 findings: decisions ROOT-D35 to D42, tasks ROOT-T9 to T20 | user, "yes" |
 | 15 | 2026-12-02 | Task worktrees move to `.specx/<task-id>` and are removed when complete (ROOT-D59, ROOT-T21) | user, "the specx folder should be created in the same codebase folder" |
+| 16 | 2026-12-04 | Board phase BOARD added to the Milestones table, with ROOT-D60 to ROOT-D64 | user, "approved" |
 
 - 2026-10-29: implemented Explore and synchronized the four-command docs; redaction/read-only review and structural validations passed, including manifest JSON, skill inventory/frontmatter, synchronized rules, docs, and spec/task consistency. No project test suite was run.
