@@ -778,6 +778,36 @@ None.
 - **Answer:** "Origin check only (Recommended)" (user, 2026-12-04). Selected: option 1.
 - **Affects:** BOARD (task-board spec, to be written); ROOT-D65
 
+### ROOT-D72: Runtime of the board's local server
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which runtime should the board's local server use?
+- **Options:**
+  1. Python standard library, in `specx.py`. No new runtime. It calls the same locked, validated code as `task set`.
+  2. TypeScript on Node. A second runtime. The server and the page share types.
+- **Answer:** "Python standard library, in specx.py (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D73: TypeScript version
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which TypeScript version should the board pin?
+- **Options:**
+  1. `typescript` 6.0.3, exact pin. The version itsaplan declares.
+  2. `typescript` ^6.0.3, a range. Minor releases can change the compiled output.
+- **Answer:** "typescript 6.0.3, exact pin (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
+### ROOT-D74: Package manager for the board build
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which package manager should the board's build use?
+- **Options:**
+  1. npm, with `package-lock.json` committed.
+  2. bun, the tool itsaplan uses for its API.
+- **Answer:** "npm, with package-lock.json committed (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written)
+
 ## Milestones
 
 | Phase | Name | Goal | Milestone | Check | Spec folder | Status |
