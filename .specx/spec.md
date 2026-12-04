@@ -2,7 +2,7 @@
 id: ROOT
 title: SpecX
 status: approved
-version: 16
+version: 17
 parent: none
 depends_on: []
 ---
@@ -853,6 +853,7 @@ None.
 | Phase | Name | Goal | Milestone | Check | Spec folder | Status |
 |---|---|---|---|---|---|---|
 | BOARD | Task board | The SpecX board shows tasks as a build board and lets the user set priority by drag, in TypeScript (ROOT-D60 to ROOT-D64). | BOARD-M1: the board works end to end | Run `/specx:board`, drag a card inside its lane, and see the new priority in `.specx/tasks.json`. | `.specx/task-board/` | approved (2026-12-04) |
+| ROOT-P1 | SpecX rewrite | Plan, execute, and review as skills, with one approved spec | ROOT-P1-M1 to ROOT-P1-M8 | Each milestone's done-when in `.specx/rewrite/spec.md`. | `.specx/rewrite/` | approved (2026-12-04) |
 
 The spec folder is `task-board`, not `board`, because `.specx/board/` holds the generated board files.
 
@@ -1615,5 +1616,6 @@ Review plan step 4. It names the fallback.
 | 14 | 2026-11-18 | Fixes from the ROOT-T5 findings: decisions ROOT-D35 to D42, tasks ROOT-T9 to T20 | user, "yes" |
 | 15 | 2026-12-02 | Task worktrees move to `.specx/<task-id>` and are removed when complete (ROOT-D59, ROOT-T21) | user, "the specx folder should be created in the same codebase folder" |
 | 16 | 2026-12-04 | Board phase BOARD added to the Milestones table, with ROOT-D60 to ROOT-D64 | user, "approved" |
+| 17 | 2026-12-04 | ROOT-P1 (SpecX rewrite) added to the Milestones table as approved, by /specx:init | user, "Yes, add it as approved (Recommended)" |
 
 - 2026-10-29: implemented Explore and synchronized the four-command docs; redaction/read-only review and structural validations passed, including manifest JSON, skill inventory/frontmatter, synchronized rules, docs, and spec/task consistency. No project test suite was run.

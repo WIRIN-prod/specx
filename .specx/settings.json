@@ -1,0 +1,1 @@
+{"question_level": "minimal", "commit": true, "models": {"planner": "claude-opus-5-5", "executor": "claude-sonnet-5-5", "verifier": "claude-opus-5-5"}}

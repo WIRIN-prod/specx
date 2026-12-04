@@ -16,11 +16,12 @@ secret-key-*.csv
 deploy/plane/plane.env
 deploy/plane/data/
 
-# >>> specx (managed by SpecX; do not edit this block)
-.specx/worktrees/
-.specx/board/
-# <<< specx (managed by SpecX)
 
 # Python bytecode
 __pycache__/
 *.pyc
+
+# >>> specx (managed by SpecX; do not edit this block)
+.specx/worktrees/
+.specx/board/
+# <<< specx (managed by SpecX)

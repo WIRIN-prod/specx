@@ -18,6 +18,8 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 
 ## Waiting on you
 
+- Init is done (2026-12-04). Settings: planner `claude-opus-5-5`, executor `claude-sonnet-5-5`, verifier `claude-opus-5-5`, question level `minimal`, commit `yes`. The roadmap in `.specx/spec.md` has two approved phases: BOARD and ROOT-P1.
+- Execute is blocked on one choice: the delivery branch. PR #37 holds the approved BOARD spec and is not merged.
 - The board phase: the user answered ROOT-D60 to ROOT-D64 on 2026-12-04. The board uses plain TypeScript, saves priority through a localhost server, uses four priority levels, and allows drags inside a lane only, with one exception: a Draft card with an approved spec may move to To do.
 - The board phase BOARD is approved in the Milestones table of `.specx/spec.md` (version 16, 2026-12-04). Its spec folder is `.specx/task-board/`.
 - The BOARD spec is drafted in `.specx/task-board/spec.md` (version 1) with eight draft tasks, BOARD-T1 to BOARD-T8. The BOARD spec is approved (version 1, 2026-12-04). Its eight tasks, BOARD-T1 to BOARD-T8, are `todo`. The next step is `/specx:execute`. The user delegated BOARD-D1 to BOARD-D5 on 2026-12-04. The agent chose each one, and the choices are in the spec for approval. PR #35 (the plain-JavaScript board redesign) does not match these decisions. Do not merge it.
