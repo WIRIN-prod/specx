@@ -18,6 +18,8 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 
 ## Waiting on you
 
+- The board phase: the user answered ROOT-D60 to ROOT-D64 on 2026-12-04. The board uses plain TypeScript, saves priority through a localhost server, uses four priority levels, and allows drags inside a lane only, with one exception: a Draft card with an approved spec may move to To do.
+- The next step is `/specx:plan` for the board phase. PR #35 (the plain-JavaScript board redesign) does not match these decisions. Do not merge it.
 Nothing. The rewrite spec ROOT-P1 is approved as version 3 (ROOT-D52). Its six milestones are `todo`. The next step is to write build-ready detail for milestone 1 before its build starts.
 - Decide whether to replace the `/home/w1` paths in `_reviews/2026-11-07-ROOT-T4.md`, `2026-11-18-ROOT-T9.md`, and `2026-11-18-ROOT-T10.md` with repo-relative paths (ROOT-T6 done-when).
 - Decide whether a 204 response with no body passes the literal-body check (ROOT-T10 item 1).
