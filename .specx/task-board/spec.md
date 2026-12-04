@@ -60,7 +60,7 @@ Observed at `77d795c` (origin `main`).
 | BOARD-R2 | Functional | THE SYSTEM SHALL store the `priority` of a task as one of `urgent`, `high`, `medium`, or `low`. | ROOT-D62 |
 | BOARD-R3 | Functional | IF a task has no `priority`, THEN THE SYSTEM SHALL treat its priority as `medium`. | ROOT-D68 |
 | BOARD-R4 | Functional | THE SYSTEM SHALL store `rank` as a whole number from 1, unique within each status and priority band. | ROOT-D70 |
-| BOARD-R5 | Functional | IF a task has no `rank`, THEN THE SYSTEM SHALL show it after the ranked tasks of its band, in `tasks.json` order. | Agent reading, see BOARD-D3 |
+| BOARD-R5 | Functional | IF a task has no `rank`, THEN THE SYSTEM SHALL show it after the ranked tasks of its band, in `tasks.json` order. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R6 | Functional | THE SYSTEM SHALL show one lane per status from draft to done, and one collapsed lane for cancelled tasks at the end. | Defaults sheet, accepted 2026-12-04 |
 | BOARD-R7 | Functional | THE SYSTEM SHALL show each status lane with four priority bands, in the order urgent, high, medium, and low. | ROOT-D69 |
 | BOARD-R8 | Functional | THE SYSTEM SHALL order the cards of a band by rank, from 1 upward. | ROOT-D70 |
@@ -70,25 +70,25 @@ Observed at `77d795c` (origin `main`).
 | BOARD-R12 | Functional | WHEN the user drops a draft card with an approved spec into the To do lane, THE SYSTEM SHALL set its status to `todo` through the `task set` logic. | ROOT-D64 |
 | BOARD-R13 | Functional | IF the user drops a card into a different lane, except the case in BOARD-R12, THEN THE SYSTEM SHALL refuse the move and show the message in BOARD-R14. | ROOT-D63 |
 | BOARD-R14 | Functional | IF a move changes a status other than as BOARD-R12 allows, THEN THE SYSTEM SHALL show "Status changes use the command line." | ROOT-D63 |
-| BOARD-R15 | Functional | IF the user drags a card that is in the done or cancelled lane, THEN THE SYSTEM SHALL refuse the move and show "Done and cancelled tasks do not move." | Agent reading, see BOARD-D3 |
-| BOARD-R16 | Functional | IF the server refuses a move, THEN THE SYSTEM SHALL return the card to its old place and show the server's message. | Agent reading, see BOARD-D3 |
-| BOARD-R17 | Functional | WHEN a card has focus and the user presses Alt+Up or Alt+Down, THE SYSTEM SHALL move the card one place up or down in its band. | Agent reading, see BOARD-D3 |
-| BOARD-R18 | Functional | WHEN a card has focus and the user presses Alt+Left or Alt+Right, THE SYSTEM SHALL move the card to the band above or below in its lane. | Agent reading, see BOARD-D3 |
+| BOARD-R15 | Functional | IF the user drags a card that is in the done or cancelled lane, THEN THE SYSTEM SHALL refuse the move and show "Done and cancelled tasks do not move." | Agent choice, confirmed by BOARD-D3 |
+| BOARD-R16 | Functional | IF the server refuses a move, THEN THE SYSTEM SHALL return the card to its old place and show the server's message. | Agent choice, confirmed by BOARD-D3 |
+| BOARD-R17 | Functional | WHEN a card has focus and the user presses Alt+Up or Alt+Down, THE SYSTEM SHALL move the card one place up or down in its band. | Agent choice, confirmed by BOARD-D3 |
+| BOARD-R18 | Functional | WHEN a card has focus and the user presses Alt+Left or Alt+Right, THE SYSTEM SHALL move the card to the band above or below in its lane. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R19 | Security | WHEN the user runs `specx.py board`, THE SYSTEM SHALL listen on `127.0.0.1` port 8787 only. | ROOT-D66, ROOT-D72 |
 | BOARD-R20 | Functional | IF port 8787 is in use, THEN THE SYSTEM SHALL exit with status 1 and print "Port 8787 is in use. Stop the other process and run again." | ROOT-D66 |
 | BOARD-R21 | Security | IF a request has an `Origin` header other than `http://localhost:8787` or `http://127.0.0.1:8787`, or no `Origin` header on a POST, THEN THE SYSTEM SHALL return HTTP 403. | ROOT-D71 |
 | BOARD-R22 | Security | IF a request has a `Host` header other than `localhost:8787` or `127.0.0.1:8787`, THEN THE SYSTEM SHALL return HTTP 403. | ROOT-D71 |
-| BOARD-R23 | Security | IF a request body is larger than 4096 bytes, THEN THE SYSTEM SHALL return HTTP 413. | Agent reading, see BOARD-D3 |
-| BOARD-R24 | Security | IF a POST request has a `Content-Type` other than `application/json`, THEN THE SYSTEM SHALL return HTTP 415. | Agent reading, see BOARD-D3 |
+| BOARD-R23 | Security | IF a request body is larger than 4096 bytes, THEN THE SYSTEM SHALL return HTTP 413. | Agent choice, confirmed by BOARD-D3 |
+| BOARD-R24 | Security | IF a POST request has a `Content-Type` other than `application/json`, THEN THE SYSTEM SHALL return HTTP 415. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R25 | Security | THE SYSTEM SHALL serve only `index.html`, `index.js`, and `tasks.js` from the board folder, and return HTTP 404 for any other path. | ASVS 5.0 level 1, see §6.8 |
 | BOARD-R26 | Security | THE SYSTEM SHALL send `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `Cross-Origin-Resource-Policy: same-origin` on every response. | ASVS 5.0 level 1, see §6.8 |
 | BOARD-R27 | Functional | WHEN a move succeeds, THE SYSTEM SHALL write it under the task lock, validate `tasks.json`, render the board, and add one log entry per changed field. | ROOT-D61 |
-| BOARD-R28 | Functional | IF a move would make `tasks.json` invalid, THEN THE SYSTEM SHALL refuse it, return HTTP 409, and change no file. | Agent reading, see BOARD-D3 |
+| BOARD-R28 | Functional | IF a move would make `tasks.json` invalid, THEN THE SYSTEM SHALL refuse it, return HTTP 409, and change no file. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R29 | Security | IF an unexpected error occurs, THEN THE SYSTEM SHALL return HTTP 500 with a generic message and write the traceback to stderr only. | ASVS 5.0 level 1, see §6.8 |
 | BOARD-R30 | Security | THE SYSTEM SHALL build every board text with `textContent`, and SHALL NOT use `innerHTML` in the page code. | Current code, `index.html` |
 | BOARD-R31 | Security | THE SYSTEM SHALL render a PR value as a link only when it starts with `https://` or `http://`. | Current code, `index.html` |
 | BOARD-R32 | Functional | IF the board page cannot load `tasks.js`, THEN THE SYSTEM SHALL show a message that names `specx.py board`. | ROOT-D61 |
-| BOARD-R33 | Accessibility | THE SYSTEM SHALL show a visible focus ring on each focused card. | Agent reading, see BOARD-D3 |
+| BOARD-R33 | Accessibility | THE SYSTEM SHALL show a visible focus ring on each focused card. | Agent choice, confirmed by BOARD-D3 |
 
 ## 5. Acceptance criteria
 
@@ -411,22 +411,22 @@ None: no children yet.
 
 ## 9. Decisions
 
-Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md). The decisions below belong to this spec and are open.
+Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md). The decisions below belong to this spec. The user delegated all five on 2026-12-04, so the agent chose each one. Each choice is shown for approval.
 
 ### BOARD-D1: Behavior-change test method
 
-- **Status:** open
+- **Status:** answered by delegation (2026-12-04)
 - **Question:** Which method should each behavior change follow?
 - **Options:**
   1. Test first. Write a failing test for each requirement, then the code that makes it pass.
   2. Code first, then tests, in the same task.
 - **Recommendation:** Option 1. Each test is shown to fail before the code exists, so a test that always passes is caught.
-- **Answer:** Not yet answered.
+- **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, test first. Each test fails before its code exists.
 - **Affects:** All tasks BOARD-T1 to BOARD-T8. They stay `draft` until this is answered.
 
 ### BOARD-D2: Dependency audit gate
 
-- **Status:** open
+- **Status:** answered by delegation (2026-12-04)
 - **Question:** What should `npm audit` do in CI?
 - **Options:**
   1. Block the pull request on a high or critical advisory.
@@ -434,40 +434,40 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
   3. Show the result and do not block.
   4. Do not run `npm audit`.
 - **Recommendation:** Option 1 for a tool that will run on developer machines.
-- **Answer:** Not yet answered.
+- **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, block on a high or critical advisory.
 - **Affects:** BOARD-T4, BOARD-T8
 
 ### BOARD-D3: Confirm the behaviors marked as agent readings
 
-- **Status:** open
+- **Status:** answered by delegation (2026-12-04)
 - **Question:** Confirm each behavior that is not in an answered decision: BOARD-R5 (order of tasks without a rank), BOARD-R15 (done and cancelled tasks do not move), BOARD-R16 (a refused move returns the card), BOARD-R17 and BOARD-R18 (keyboard moves), BOARD-R23 and BOARD-R24 (body limits), BOARD-R28 (refused invalid move), and BOARD-R33 (focus ring).
 - **Options:**
   1. Confirm all of them as written.
   2. Change one or more. Name the requirement and the new behavior.
 - **Recommendation:** Option 1.
-- **Answer:** Not yet answered.
+- **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, all behaviors confirmed as written.
 - **Affects:** BOARD-T2, BOARD-T3, BOARD-T4, BOARD-T5
 
 ### BOARD-D4: Exact versions of Node.js and Playwright
 
-- **Status:** open
+- **Status:** answered by delegation (2026-12-04)
 - **Question:** The line is set (Node 24 LTS, ROOT-D78; `@playwright/test`, ROOT-D75). Which exact patch versions should the build pin?
 - **Options:**
   1. Build day: pin the newest stable patch of each line, and list the versions in the final report for review.
   2. Ask me for each exact version before the build starts.
 - **Recommendation:** Option 2. A version is a package choice, and SpecX rule 1 puts package choices with the user.
-- **Answer:** Not yet answered.
+- **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, the newest stable patch of Node 24 LTS and of `@playwright/test` on build day. The exact versions go in the final report for your review before any merge. The agent changed its recommendation from option 2 to option 1 because you delegated the choice.
 - **Affects:** BOARD-T4, BOARD-T7
 
 ### BOARD-D5: Performance target for the board
 
-- **Status:** open
+- **Status:** answered by delegation (2026-12-04)
 - **Question:** Should the board have a performance target?
 - **Options:**
   1. None. The board handles the current number of tasks.
   2. A target you name, for example a response time for a move at a given task count.
 - **Recommendation:** Option 1 until the task count grows.
-- **Answer:** Not yet answered.
+- **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, no performance target until the task count grows.
 - **Affects:** §6.12, BOARD-T3
 
 ## 10. Milestones
