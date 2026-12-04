@@ -295,6 +295,111 @@ def cmd_task_set(args):
     print(json.dumps(task, indent=2, ensure_ascii=False))
 
 
+class MoveError(SpecxError):
+    """A move was refused. http_status and code follow the HTTP error catalog (task-board spec §6.3)."""
+
+    def __init__(self, http_status, code, message):
+        super().__init__(message)
+        self.http_status = http_status
+        self.code = code
+
+
+def _rank_order(tasks):
+    """Return tasks in rank order, with unranked tasks last in file order."""
+    pos = {id(t): i for i, t in enumerate(tasks)}
+    return sorted(tasks, key=lambda t: (t.get("rank") is None, t.get("rank") or 0, pos[id(t)]))
+
+
+def _band(tasks, status, priority):
+    return _rank_order([t for t in tasks if t.get("status") == status and t.get("priority", "medium") == priority])
+
+
+def _spec_approved(root, task):
+    """Return True when the task's spec file has status: approved in its frontmatter."""
+    spec = task.get("spec")
+    if not isinstance(spec, str):
+        return False
+    path = os.path.join(specx_dir(root), spec)
+    if not os.path.isfile(path):
+        return False
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    if not lines or lines[0].strip() != "---":
+        return False
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    return end is not None and "status: approved" in (line.strip() for line in lines[1:end])
+
+
+def move_task(root, task_id, priority=None, rank=None, status=None):
+    """Move a task by band (priority and rank) or to To do (status todo). Raises MoveError when refused."""
+    form_error = "Send priority and rank, or status todo."
+    if status is None and (priority is None or rank is None):
+        raise MoveError(400, "invalid_input", form_error)
+    if status is not None and (priority is not None or rank is not None):
+        raise MoveError(400, "invalid_input", form_error)
+    if status is None:
+        if priority not in PRIORITIES:
+            raise MoveError(400, "invalid_input", f"priority must be one of: {', '.join(PRIORITIES)}.")
+        if type(rank) is not int or rank < 1:
+            raise MoveError(400, "invalid_input", "rank must be a whole number from 1.")
+    os.makedirs(specx_dir(root), exist_ok=True)
+    lock_path = os.path.join(specx_dir(root), ".tasks.lock")
+    with open(lock_path, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = read_tasks(root)
+        tasks = data["tasks"]
+        task = next((t for t in tasks if t.get("id") == task_id), None)
+        if task is None:
+            raise MoveError(404, "unknown_task", f"Task {task_id} is not in tasks.json.")
+        if task.get("status") in ("done", "cancelled"):
+            raise MoveError(409, "move_refused", "Done and cancelled tasks do not move.")
+        old = {id(t): (t.get("status"), t.get("priority", "medium"), t.get("rank")) for t in tasks}
+        if status is not None:
+            if status != "todo":
+                raise MoveError(409, "move_refused", "Status changes use the command line.")
+            if task.get("status") != "draft" or not _spec_approved(root, task):
+                raise MoveError(409, "move_refused", "Only a draft task with an approved spec can move to To do.")
+            # BOARD-D9: keep the priority, append to the end of the To do band, renumber the draft band.
+            priority_now = task.get("priority", "medium")
+            drafts = [t for t in _band(tasks, "draft", priority_now) if t is not task]
+            for i, t in enumerate(drafts, 1):
+                t["rank"] = i
+            task["rank"] = len(_band(tasks, "todo", priority_now)) + 1
+            task["status"] = "todo"
+        else:
+            # Renumber the source band without the task, then insert the task at its position.
+            source = [t for t in _band(tasks, task["status"], task.get("priority", "medium")) if t is not task]
+            for i, t in enumerate(source, 1):
+                t["rank"] = i
+            members = [t for t in _band(tasks, task["status"], priority) if t is not task]
+            if not 1 <= rank <= len(members) + 1:
+                raise MoveError(400, "invalid_input", "rank is out of range.")
+            members.insert(rank - 1, task)
+            task["priority"] = priority
+            for i, t in enumerate(members, 1):
+                t["rank"] = i
+        stamp = now()
+        changed = False
+        for t in tasks:
+            before = old[id(t)]
+            after = (t.get("status"), t.get("priority", "medium"), t.get("rank"))
+            for field, a, b in zip(("status", "priority", "rank"), before, after):
+                if a != b:
+                    changed = True
+                    text = f"{field}: {a if a is not None else 'none'} -> {b}"
+                    t.setdefault("log", []).append({"time": stamp, "text": text})
+        if not changed:
+            return task
+        task["updated"] = stamp
+        found = problems(root, data)
+        if found:
+            problems_text = "; ".join(p.rstrip(".") for p in found)
+            raise MoveError(409, "move_refused", f"The move would make tasks.json invalid: {problems_text}.")
+        write_json_atomic(os.path.join(specx_dir(root), "tasks.json"), data)
+    render(root)
+    return task
+
+
 def render(root):
     data = read_tasks(root)
     board = os.path.join(specx_dir(root), "board")

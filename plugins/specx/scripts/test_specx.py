@@ -254,6 +254,166 @@ class CliTest(unittest.TestCase):
         self.assertNotIn("innerHTML", html)
 
 
+def approve_spec(root, spec="auth/spec.md"):
+    text = "---\nid: AUTH\nstatus: approved\n---\n\n" + " ".join(f"AUTH-T{i}" for i in range(1, 10)) + "\n"
+    with open(os.path.join(root, ".specx", spec), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+class MoveTest(unittest.TestCase):
+    def setUp(self):
+        self.root = None
+
+    def tearDown(self):
+        if self.root:
+            shutil.rmtree(self.root, ignore_errors=True)
+
+    def project(self, tasks):
+        self.root = make_project(tasks)
+        return self.root
+
+    def refusal(self, tid, **kwargs):
+        with self.assertRaises(specx.SpecxError) as cm:
+            specx.move_task(self.root, tid, **kwargs)
+        return cm.exception
+
+    def test_band_move_renumbers_the_target_and_source_bands(self):
+        # BOARD-AC12: medium has ranks 1, 2, 3; a low card moves to medium at position 2.
+        root = self.project([dict(task("AUTH-T1"), priority="medium", rank=1),
+                             dict(task("AUTH-T2"), priority="medium", rank=2),
+                             dict(task("AUTH-T3"), priority="medium", rank=3),
+                             dict(task("AUTH-T4"), priority="low", rank=1),
+                             dict(task("AUTH-T5"), priority="low", rank=2)])
+        specx.move_task(root, "AUTH-T4", priority="medium", rank=2)
+        by_id = {t["id"]: t for t in read_tasks(root)}
+        self.assertEqual(by_id["AUTH-T4"]["priority"], "medium")
+        self.assertEqual(by_id["AUTH-T4"]["rank"], 2)
+        self.assertEqual(by_id["AUTH-T2"]["rank"], 3)
+        self.assertEqual(by_id["AUTH-T1"]["rank"], 1)
+        self.assertEqual(by_id["AUTH-T3"]["rank"], 4)
+        self.assertEqual(by_id["AUTH-T5"]["rank"], 1)
+
+    def test_band_move_keeps_status_and_logs_each_changed_field(self):
+        root = self.project([dict(task("AUTH-T1", "in-progress"), priority="medium", rank=1)])
+        saved = specx.move_task(root, "AUTH-T1", priority="high", rank=1)
+        stored = read_tasks(root)[0]
+        self.assertEqual(saved["status"], "in-progress")
+        self.assertEqual(stored["status"], "in-progress")
+        self.assertEqual(stored["priority"], "high")
+        self.assertEqual(stored["rank"], 1)
+        self.assertTrue(stored["updated"].endswith("Z"))
+        self.assertEqual([e["text"] for e in stored["log"]], ["priority: medium -> high"])
+
+    def test_band_move_accepts_the_position_after_the_last_card(self):
+        root = self.project([dict(task("AUTH-T1"), rank=1), dict(task("AUTH-T2"), rank=2),
+                             dict(task("AUTH-T3"))])
+        specx.move_task(root, "AUTH-T3", priority="medium", rank=3)
+        by_id = {t["id"]: t for t in read_tasks(root)}
+        self.assertEqual([by_id[i]["rank"] for i in ("AUTH-T1", "AUTH-T2", "AUTH-T3")], [1, 2, 3])
+
+    def test_rank_out_of_range_is_refused_and_changes_no_file(self):
+        root = self.project([dict(task("AUTH-T1"), rank=1), dict(task("AUTH-T2"), rank=2)])
+        before = read_text(os.path.join(root, ".specx", "tasks.json"))
+        err = self.refusal("AUTH-T1", priority="medium", rank=4)
+        self.assertEqual(str(err), "rank is out of range.")
+        self.assertEqual((err.http_status, err.code), (400, "invalid_input"))
+        err = self.refusal("AUTH-T1", priority="medium", rank=0)
+        self.assertEqual(str(err), "rank must be a whole number from 1.")
+        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
+
+    def test_bad_priority_and_rank_types_are_refused(self):
+        self.project([task("AUTH-T1")])
+        self.assertEqual(str(self.refusal("AUTH-T1", priority="critical", rank=1)),
+                         "priority must be one of: urgent, high, medium, low.")
+        for bad in ("1", True, 1.5):
+            self.assertEqual(str(self.refusal("AUTH-T1", priority="medium", rank=bad)),
+                             "rank must be a whole number from 1.")
+
+    def test_queue_move_sets_todo_for_a_draft_with_an_approved_spec(self):
+        root = self.project([task("AUTH-T1", "draft")])
+        approve_spec(root)
+        saved = specx.move_task(root, "AUTH-T1", status="todo")
+        self.assertEqual(saved["status"], "todo")
+        stored = read_tasks(root)[0]
+        self.assertEqual(stored["status"], "todo")
+        self.assertEqual([e["text"] for e in stored["log"]], ["status: draft -> todo", "rank: none -> 1"])
+        self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "tasks.js")))
+
+    def test_queue_move_appends_to_the_todo_band_and_renumbers_drafts(self):
+        root = self.project([dict(task("AUTH-T1", "todo"), rank=1),
+                             dict(task("AUTH-T2", "draft"), rank=1),
+                             dict(task("AUTH-T3", "draft"), rank=2, priority="high"),
+                             dict(task("AUTH-T4", "draft"), rank=3)])
+        approve_spec(root)
+        specx.move_task(root, "AUTH-T2", status="todo")
+        stored = {t["id"]: t for t in read_tasks(root)}
+        self.assertEqual((stored["AUTH-T2"]["status"], stored["AUTH-T2"].get("priority", "medium"), stored["AUTH-T2"]["rank"]),
+                         ("todo", "medium", 2))
+        self.assertEqual(stored["AUTH-T4"]["rank"], 1)
+        self.assertEqual(stored["AUTH-T3"]["rank"], 2)  # the high draft band is not renumbered
+
+    def test_queue_move_is_refused_without_an_approved_spec(self):
+        root = self.project([task("AUTH-T1", "draft")])
+        before = read_text(os.path.join(root, ".specx", "tasks.json"))
+        err = self.refusal("AUTH-T1", status="todo")
+        self.assertEqual(str(err), "Only a draft task with an approved spec can move to To do.")
+        self.assertEqual((err.http_status, err.code), (409, "move_refused"))
+        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
+
+    def test_queue_move_is_refused_for_a_task_that_is_not_draft(self):
+        root = self.project([task("AUTH-T1", "blocked")])
+        approve_spec(root)
+        self.assertEqual(str(self.refusal("AUTH-T1", status="todo")),
+                         "Only a draft task with an approved spec can move to To do.")
+
+    def test_done_and_cancelled_tasks_do_not_move(self):
+        root = self.project([dict(task("AUTH-T1", "done"), rank=1), task("AUTH-T2", "cancelled")])
+        approve_spec(root)
+        for tid, kwargs in (("AUTH-T1", {"priority": "high", "rank": 1}), ("AUTH-T1", {"status": "todo"}),
+                            ("AUTH-T2", {"priority": "high", "rank": 1}), ("AUTH-T2", {"status": "todo"})):
+            err = self.refusal(tid, **kwargs)
+            self.assertEqual(str(err), "Done and cancelled tasks do not move.")
+            self.assertEqual(err.http_status, 409)
+
+    def test_other_status_changes_use_the_command_line(self):
+        root = self.project([task("AUTH-T1", "draft")])
+        approve_spec(root)
+        for status in ("in-progress", "done", "draft", "nonsense"):
+            self.assertEqual(str(self.refusal("AUTH-T1", status=status)),
+                             "Status changes use the command line.")
+
+    def test_body_must_be_one_of_the_two_forms(self):
+        self.project([task("AUTH-T1")])
+        message = "Send priority and rank, or status todo."
+        for kwargs in ({}, {"priority": "high"}, {"rank": 1}, {"status": "todo", "rank": 1},
+                       {"status": "todo", "priority": "high", "rank": 1}):
+            err = self.refusal("AUTH-T1", **kwargs)
+            self.assertEqual((str(err), err.http_status, err.code), (message, 400, "invalid_input"))
+
+    def test_unknown_task_is_refused(self):
+        self.project([task("AUTH-T1")])
+        err = self.refusal("AUTH-T9", priority="high", rank=1)
+        self.assertEqual((str(err), err.http_status, err.code),
+                         ("Task AUTH-T9 is not in tasks.json.", 404, "unknown_task"))
+
+    def test_move_with_no_change_writes_no_file_and_no_log(self):
+        root = self.project([dict(task("AUTH-T1"), priority="high", rank=1)])
+        before = read_text(os.path.join(root, ".specx", "tasks.json"))
+        specx.move_task(root, "AUTH-T1", priority="high", rank=1)
+        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
+        self.assertEqual(read_tasks(root)[0]["log"], [])
+
+    def test_result_that_breaks_validation_is_refused_and_changes_no_file(self):
+        root = self.project([task("AUTH-T1", "draft", files=[])])
+        approve_spec(root)
+        before = read_text(os.path.join(root, ".specx", "tasks.json"))
+        err = self.refusal("AUTH-T1", status="todo")
+        self.assertEqual(str(err), "The move would make tasks.json invalid: "
+                                   "AUTH-T1 needs a non-empty files list before it can be built.")
+        self.assertEqual((err.http_status, err.code), (409, "move_refused"))
+        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
+
+
 class SkillTest(unittest.TestCase):
     def read(self, rel):
         with open(os.path.join(PLUGIN, rel), encoding="utf-8") as f:
