@@ -7,6 +7,8 @@ This file is the method for the reviewer. The reviewer is a separate agent with 
 - Google, [Code review standard](https://google.github.io/eng-practices/review/reviewer/standard.html). Confirmed. Key rule, quoted: "In general, reviewers should favor approving a CL once it is in a state where it definitely improves the overall code health". Also: "Technical facts and data overrule opinions and personal preferences." Also: "Nit:" prefixes mark optional points.
 - Google, [What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html). Confirmed. Key questions: "Does this CL do what the developer intended?", "Is the CL more complex than it should be?", "Did the developer pick good names for everything?", "Usually comments are useful when they explain why some code exists, and should not be explaining what some code is doing.", "If documentation is missing, ask for it."
 - Google, [Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html). Confirmed. About 100 lines is usually reasonable. About 1000 lines is usually too large. The size judgment belongs to the reviewer.
+- Holzmann, G. J., "The Power of 10: Rules for Developing Safety Critical Code", NASA/JPL. Confirmed from the primary PDF. The rules are for C code. Their checks are in items 2.2, 2.3, 2.4, and 2.7 below. Each check applies only when the spec names it or the project already enforces it. See `coding-guide.md`, section "Critical-code rules".
+- Karpathy's four coding rules, as summarized in the `karpathy-guidelines` skill (MIT). Third-party summary; the original post was not read. Checks are in items 2.4, 2.11, and 2.12 below. See `coding-guide.md`, sections "Think before you code", "Surgical changes", and "Verifiable goals".
 
 ## Part 1. The standard
 
@@ -38,12 +40,18 @@ Work through each item for every changed file. Record a finding only when the it
 - Check each error path returns the status, code, and message the spec names.
 - Check concurrency: two requests on the same row, a retry after a timeout, and a shared cache. Name the locking or idempotency mechanism. A missing mechanism is a `major` finding.
 - Check user-facing behavior: the text, the state after each action, and the behavior on failure.
+- Does each loop over outside input stop? Name its upper bound. A loop with no bound is a `major` finding.
+- Does the code check each return value that can signal an error? A missing check is a `major` finding.
+- Does the code check each input that comes from outside the function? A missing check is a `major` finding.
 
 ### 2.3 Complexity
 
 - Can a reader understand each function quickly?
 - Is there a branch, abstraction, option, or extension point that no requirement uses? Report it as `minor` with the reason: speculative code.
 - Is a function longer than its job requires? Name the part that can move out.
+- If the spec names a function length limit, a longer function is a finding at the severity the spec gives. If the spec names no limit, a long function is a `nit`. Do not invent a limit.
+- Is there a `goto`, a jump across blocks, or recursion? A jump is a `major` finding. Recursion without a depth limit is a `minor` finding.
+- Is each variable declared in the smallest scope that uses it? A wider scope is a `nit`.
 
 ### 2.4 Tests
 
@@ -51,6 +59,8 @@ Work through each item for every changed file. Record a finding only when the it
 - Would each test fail if its behavior broke? Name the mutation you would apply to check it.
 - Are the assertions specific? An assertion that checks only that a value exists is a weak assertion.
 - Does a test depend on another test, on the time of day, or on test order? Report it as `major`.
+- Is each bug fix backed by a test that fails before the fix and passes after it? A missing test is a `major` finding.
+- Do the checks in the code have no side effects? A check that changes state is a `major` finding.
 - Does each test trace to a requirement ID? A test without an ID is `minor`.
 
 ### 2.5 Naming
@@ -69,6 +79,7 @@ Work through each item for every changed file. Record a finding only when the it
 - Does the code follow the style guide the project names? A violation of the guide is `minor`.
 - Does the code match nearby code? A difference that is only taste is `nit`.
 - Is a formatting change mixed with a behavior change? Report it as `minor`. Ask for the formatting to be a separate commit.
+- Does the change add a new compiler or linter warning? If the project's build treats warnings as errors, it is a `blocker`. Otherwise it is a `minor` finding.
 
 ### 2.8 Documentation
 
@@ -85,6 +96,17 @@ Work through each item for every changed file. Record a finding only when the it
 
 - Read the whole file that the diff changes, not only the diff.
 - Check the change does not add complexity or lower test coverage for the whole module.
+
+### 2.11 Scope of the change
+
+- Does each changed line trace to the task or to a requirement ID? An unrelated edit is a `minor` finding. Ask for it to be reverted.
+- Did the change remove a comment or code that the task does not need? If the author did not explain why, it is a `major` finding.
+- Did the change add code that no requirement uses? Report it as `minor`, as in 2.3.
+
+### 2.12 Assumptions
+
+- Does each choice that the spec left open appear in the task's **Assumptions**, with its reason? A missing record is a `minor` finding.
+- Does each assumption that changes behavior the user sees have a matching decision? If not, it is a `blocker`, because the user must decide it.
 
 ## Part 3. Findings
 
