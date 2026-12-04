@@ -5,46 +5,116 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpecX board</title>
 <style>
-  :root { --bg:#f4f5f7; --card:#fff; --ink:#172b4d; --muted:#6b778c; --line:#dfe1e6; --accent:#0052cc; }
+  :root {
+    --paper: #dfe3e7;
+    --ink: #14181c;
+    --ink-2: #4a5560;
+    --rule: rgba(20, 24, 28, .16);
+    --draft: #adb5bd;
+    --todo: #868e96;
+    --run: #f59f00;
+    --review: #1c7ed6;
+    --blocked: #c92a2a;
+    --done: #2f9e44;
+    --cancelled: #495057;
+    --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:14px 20px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
-  header h1 { font-size:18px; margin:0; }
-  #updated { color:var(--muted); font-size:12px; }
-  #agents { padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); }
-  #agents h2 { font-size:12px; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
-  .agent { display:inline-block; margin:2px 6px 2px 0; padding:3px 8px; border-radius:12px; background:#deebff; color:var(--accent); }
-  #board { display:grid; grid-template-columns:repeat(6, minmax(190px, 1fr)); gap:12px; padding:16px 20px; overflow-x:auto; }
-  .col { background:#ebecf0; border-radius:6px; padding:8px; min-height:120px; }
-  .col h3 { font-size:12px; text-transform:uppercase; margin:4px 4px 8px; color:var(--muted); display:flex; justify-content:space-between; }
-  .card { background:var(--card); border-radius:4px; padding:8px 10px; margin-bottom:8px; box-shadow:0 1px 1px rgba(9,30,66,.2); }
-  .card .id { font-size:11px; color:var(--muted); }
-  .card .title { margin:2px 0 6px; font-weight:600; }
-  .card .meta { font-size:12px; color:var(--muted); }
-  .card a { color:var(--accent); }
-  .pill { display:inline-block; font-size:11px; padding:1px 6px; border-radius:3px; background:#eee; margin-right:4px; }
-  .blocked { border-left:4px solid #de350b; }
-  .empty { color:var(--muted); font-size:12px; padding:6px; }
-  #error { display:none; margin:12px 20px; padding:10px; background:#ffebe6; color:#bf2600; border-radius:4px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--sans); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--review); outline-offset: 2px; }
+
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 28px;
+    padding: 22px 28px 14px; border-bottom: 2px solid var(--ink);
+  }
+  h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  #updated { font: 12px/1.4 var(--mono); color: var(--ink-2); }
+
+  .build { padding: 18px 28px 6px; }
+  .build-bar { display: flex; height: 26px; border: 1px solid var(--ink); background: #f8f9fa; }
+  .build-bar span { display: block; height: 100%; min-width: 0; }
+  .build-bar span + span { border-left: 1px solid var(--paper); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+  .legend li::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px;
+    background: var(--c);
+  }
+  .legend strong { color: var(--ink); font-weight: 700; }
+
+  .working { padding: 14px 28px 16px; }
+  .section-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .working ul { margin: 0; padding: 0; list-style: none; }
+  .working li { font: 14px/1.6 var(--mono); }
+  .working li::before { content: "▸ "; color: var(--run); }
+
+  .lanes {
+    display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); overflow-x: auto;
+    border-top: 1px solid var(--ink);
+  }
+  .lane { padding: 0 16px 28px; border-right: 1px solid var(--rule); min-width: 0; }
+  .lane:last-child { border-right: 0; }
+  .lane-head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 10px; border-top: 6px solid var(--c); margin: 0 -16px 4px; padding-left: 16px; padding-right: 16px; }
+  .lane-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .lane-head .count { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .empty { padding: 10px 0; font-size: 13px; color: var(--ink-2); }
+
+  .task { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); }
+  .task.blocked { box-shadow: inset 4px 0 0 var(--blocked); padding-left: 12px; margin-left: -12px; }
+  .task .id { font: 12px/1.3 var(--mono); color: var(--ink-2); }
+  .task .title { margin: 3px 0 5px; font-weight: 600; overflow-wrap: anywhere; }
+  .task .meta { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .task .meta + .meta { margin-top: 2px; }
+  .task a { color: var(--review); font-weight: 600; }
+  .task .branch { font: 12px var(--mono); }
+  .task.moved { animation: moved 1.6s ease-out; }
+
+  @keyframes moved { from { background: rgba(245, 159, 0, .38); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .task.moved { animation: none; } }
+
+  @media (max-width: 760px) {
+    header, .build, .working { padding-left: 16px; padding-right: 16px; }
+    .lanes { grid-template-columns: 1fr; overflow-x: visible; }
+    .lane { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .lane-head { margin: 0 -16px 4px; }
+  }
+
+  #error { display: none; margin: 14px 28px; padding: 10px 14px; border-left: 4px solid var(--blocked); background: #f8f9fa; color: var(--ink); }
+  #error code { font: 13px var(--mono); }
 </style>
 </head>
 <body>
 <header>
   <h1>SpecX board</h1>
   <span id="updated">waiting for tasks.js</span>
-  <span id="counts" class="meta"></span>
 </header>
 <div id="error">Could not load tasks.js. Run <code>python3 plugins/specx/scripts/specx.py render</code> in the project, then refresh.</div>
-<section id="agents"><h2>Agents working now</h2><div id="working"><span class="empty">No task is in progress.</span></div></section>
-<main id="board"></main>
+<section class="build" aria-labelledby="build-title">
+  <h2 id="build-title" class="section-title">Build status</h2>
+  <div id="bar" class="build-bar" role="img" aria-label="Tasks by status"></div>
+  <ul id="legend" class="legend"></ul>
+</section>
+<section class="working" aria-labelledby="working-title">
+  <h2 id="working-title" class="section-title">Working now</h2>
+  <ul id="working"></ul>
+</section>
+<main id="lanes" class="lanes"></main>
 <script>
 (function () {
   "use strict";
-  var COLUMNS = [
-    ["draft", "Draft"], ["todo", "To do"], ["in-progress", "In progress"],
-    ["blocked", "Blocked"], ["in-review", "In review"], ["done", "Done"]
+  // Lanes shown as columns. Cancelled tasks appear in the build bar and the legend only.
+  var STATUSES = [
+    ["draft", "Draft", "--draft"],
+    ["todo", "To do", "--todo"],
+    ["in-progress", "In progress", "--run"],
+    ["blocked", "Blocked", "--blocked"],
+    ["in-review", "In review", "--review"],
+    ["done", "Done", "--done"],
+    ["cancelled", "Cancelled", "--cancelled"]
   ];
+  var LANES = STATUSES.slice(0, 6);
   var REFRESH_MS = 3000;
+  var previous = {};
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -58,58 +128,97 @@
     return typeof value === "string" && /^https?:\/\//.test(value) ? value : null;
   }
 
-  function card(task) {
-    var node = el("div", "card" + (task.status === "blocked" ? " blocked" : ""));
+  function row(task, moved) {
+    var node = el("article", "task" + (task.status === "blocked" ? " blocked" : "") + (moved ? " moved" : ""));
     node.appendChild(el("div", "id", task.id + (task.milestone ? "  ·  " + task.milestone : "")));
     node.appendChild(el("div", "title", task.title || "(no title)"));
-    var meta = el("div", "meta");
-    if (task.type) meta.appendChild(el("span", "pill", task.type));
-    if (task.agent) meta.appendChild(el("span", "pill", "agent: " + task.agent));
-    if (task.branch) meta.appendChild(el("span", "pill", task.branch));
-    node.appendChild(meta);
+    if (task.agent) node.appendChild(el("div", "meta", "Agent " + task.agent));
+    if (task.branch) node.appendChild(el("div", "meta branch", task.branch));
     if (task.depends_on && task.depends_on.length) {
-      node.appendChild(el("div", "meta", "waits for " + task.depends_on.join(", ")));
+      node.appendChild(el("div", "meta", "Waits for " + task.depends_on.join(", ")));
     }
     var url = safeUrl(task.pr);
     if (url) {
-      var a = el("a", null, "pull request");
+      var p = el("div", "meta");
+      var a = el("a", null, "Pull request");
       a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-      var p = el("div", "meta"); p.appendChild(a); node.appendChild(p);
+      p.appendChild(a);
+      node.appendChild(p);
     } else if (task.pr) {
-      node.appendChild(el("div", "meta", "PR: " + task.pr));
+      node.appendChild(el("div", "meta", "PR " + task.pr));
     }
     if (task.log && task.log.length) {
       var last = task.log[task.log.length - 1];
-      node.appendChild(el("div", "meta", last.time + " " + last.text));
+      node.appendChild(el("div", "meta", last.time + "  " + last.text));
     }
     return node;
   }
 
+  function buildBar(tasks) {
+    var bar = document.getElementById("bar");
+    var legend = document.getElementById("legend");
+    bar.textContent = "";
+    legend.textContent = "";
+    var total = tasks.length;
+    STATUSES.forEach(function (s) {
+      var n = tasks.filter(function (t) { return t.status === s[0]; }).length;
+      if (n > 0) {
+        var seg = el("span");
+        seg.style.flexGrow = String(n);
+        seg.style.background = "var(" + s[2] + ")";
+        seg.title = s[1] + ": " + n;
+        bar.appendChild(seg);
+      }
+      var item = el("li");
+      item.style.setProperty("--c", "var(" + s[2] + ")");
+      item.appendChild(el("strong", null, n));
+      item.appendChild(document.createTextNode(" " + s[1].toLowerCase()));
+      legend.appendChild(item);
+    });
+    if (total === 0) {
+      var empty = el("span");
+      empty.style.flexGrow = "1";
+      empty.style.background = "transparent";
+      bar.appendChild(empty);
+    }
+  }
+
   function render(data) {
     var tasks = (data && data.tasks) || [];
-    var board = document.getElementById("board");
+    var lanes = document.getElementById("lanes");
     var working = document.getElementById("working");
-    board.textContent = "";
+    var next = {};
+    lanes.textContent = "";
     working.textContent = "";
-    COLUMNS.forEach(function (c) {
-      var col = el("section", "col");
-      var group = tasks.filter(function (t) { return t.status === c[0]; });
-      var head = el("h3"); head.appendChild(el("span", null, c[1])); head.appendChild(el("span", null, group.length));
-      col.appendChild(head);
-      if (!group.length) col.appendChild(el("div", "empty", "none"));
-      group.forEach(function (t) { col.appendChild(card(t)); });
-      board.appendChild(col);
+
+    LANES.forEach(function (s) {
+      var lane = el("section", "lane");
+      lane.style.setProperty("--c", "var(" + s[2] + ")");
+      var group = tasks.filter(function (t) { return t.status === s[0]; });
+      var head = el("div", "lane-head");
+      head.appendChild(el("h2", null, s[1]));
+      head.appendChild(el("span", "count", group.length));
+      lane.appendChild(head);
+      if (!group.length) lane.appendChild(el("div", "empty", "Nothing here."));
+      group.forEach(function (t) {
+        // A task that changed status since the last refresh gets one highlight.
+        var moved = previous[t.id] !== undefined && previous[t.id] !== t.status;
+        lane.appendChild(row(t, moved));
+      });
+      lanes.appendChild(lane);
     });
+
     var busy = tasks.filter(function (t) { return t.status === "in-progress"; });
-    if (!busy.length) working.appendChild(el("span", "empty", "No task is in progress."));
+    if (!busy.length) working.appendChild(el("li", null, "Nothing is in progress."));
     busy.forEach(function (t) {
-      working.appendChild(el("span", "agent", (t.agent || "unassigned") + " → " + t.id));
+      working.appendChild(el("li", null, (t.agent || "unassigned") + "  →  " + t.id + "  " + (t.title || "")));
     });
-    document.getElementById("updated").textContent = "updated " + (data && data.generatedAt ? data.generatedAt : "unknown");
-    var counts = COLUMNS.map(function (c) {
-      return c[1] + " " + tasks.filter(function (t) { return t.status === c[0]; }).length;
-    });
-    document.getElementById("counts").textContent = tasks.length + " tasks · " + counts.join(" · ");
+
+    tasks.forEach(function (t) { next[t.id] = t.status; });
+    previous = next;
+
+    buildBar(tasks);
+    document.getElementById("updated").textContent = "Updated " + (data && data.generatedAt ? data.generatedAt : "unknown");
   }
 
   function load() {
