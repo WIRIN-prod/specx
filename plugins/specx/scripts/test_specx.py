@@ -246,6 +246,53 @@ class SkillTest(unittest.TestCase):
         self.assertIn("Decision (user, 2026-12-03)", rules)
         self.assertIn("Execute opens pull requests but never merges them.", rules)
 
+class StandardsTest(unittest.TestCase):
+    METHOD_FILES = [
+        "skills/plan/references/planning-standards.md",
+        "skills/execute/references/execution-standards.md",
+        "skills/review/references/code-review.md",
+        "skills/review/references/testing-standards.md",
+        "skills/review/references/security-standards.md",
+    ]
+
+    def read(self, rel):
+        with open(os.path.join(PLUGIN, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_each_method_has_sources_and_a_status_for_each(self):
+        for rel in self.METHOD_FILES:
+            text = self.read(rel)
+            self.assertIn("## Sources", text, rel)
+            self.assertTrue("Confirmed" in text or "Not checked" in text or "NOT confirmed" in text, rel)
+
+    def test_each_method_names_the_rules_it_enforces(self):
+        self.assertIn("## 4. Write requirements that a test can prove", self.read(self.METHOD_FILES[0]))
+        self.assertIn("## Part B. The orchestrator", self.read(self.METHOD_FILES[1]))
+        self.assertIn("### A3. Choose the test method", self.read(self.METHOD_FILES[1]))
+        self.assertIn("### 2.4 Tests", self.read(self.METHOD_FILES[2]))
+        self.assertIn("### 4.2 Choose locators in this order", self.read(self.METHOD_FILES[3]))
+        self.assertIn("### A01 Broken Access Control", self.read(self.METHOD_FILES[4]))
+
+    def test_llm_numbering_is_the_2026_edition(self):
+        for rel in ("skills/review/references/security-standards.md", "skills/execute/references/execution-standards.md"):
+            text = self.read(rel)
+            self.assertNotIn("LLM06:2026", text, rel)
+        self.assertIn("LLM03:2026 Excessive Agency", self.read(self.METHOD_FILES[4]))
+        self.assertNotIn("LLM06:2025 Excessive", self.read(self.METHOD_FILES[1]))
+
+    def test_every_reference_a_skill_names_exists(self):
+        for name in SKILLS:
+            text = self.read(f"skills/{name}/SKILL.md")
+            for ref in re.findall(r"references/([a-z-]+\.md)", text):
+                own = os.path.join(PLUGIN, "skills", name, "references", ref)
+                shared = [os.path.join(PLUGIN, "skills", other, "references", ref) for other in SKILLS]
+                self.assertTrue(os.path.isfile(own) or any(os.path.isfile(x) for x in shared), f"{name}: {ref}")
+
+    def test_unconfirmed_standards_are_not_quoted_as_fact(self):
+        text = self.read("skills/review/references/security-standards.md")
+        self.assertIn("NOT confirmed in this release", text)
+        self.assertIn("Cite a practice only by its group", text)
+
 
 if __name__ == "__main__":
     unittest.main()
