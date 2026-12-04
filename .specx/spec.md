@@ -808,6 +808,46 @@ None.
 - **Answer:** "npm, with package-lock.json committed (Recommended)" (user, 2026-12-04). Selected: option 1.
 - **Affects:** BOARD (task-board spec, to be written)
 
+### ROOT-D75: End-to-end test tool for the board
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which tool should run the end-to-end drag-and-drop test?
+- **Options:**
+  1. `@playwright/test` on Node, pinned.
+  2. Python `playwright`, called from `test_specx.py`.
+- **Answer:** "@playwright/test on Node, pinned (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D67
+
+### ROOT-D76: Checks in CI
+
+- **Status:** answered (2026-12-04)
+- **Question:** Should CI run the typecheck, the unit tests, and the end-to-end test on every pull request?
+- **Options:**
+  1. Yes, on every pull request.
+  2. Typecheck and unit tests only. The end-to-end test runs by hand.
+- **Answer:** "Yes, on every pull request (Recommended)" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD (task-board spec, to be written); `.github/workflows/ci.yml`
+
+### ROOT-D77: Failure policy of the board checks
+
+- **Status:** answered (2026-12-04)
+- **Question:** If the typecheck, unit tests, or end-to-end test fails in CI, what should happen?
+- **Options:**
+  1. Block the pull request.
+  2. Warn only.
+- **Answer:** "Block the pull request (Recommended)" (user, 2026-12-04). Selected: option 1. Each check is a binding quality gate under SpecX rule 9.
+- **Affects:** BOARD (task-board spec, to be written); ROOT-D76
+
+### ROOT-D78: Node.js line for the board build
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which Node.js version should the board's build and tests pin?
+- **Options:**
+  1. Node 24 LTS. The current long-term support line.
+  2. Node 22 LTS. The previous long-term support line.
+- **Answer:** "Node 24 LTS (Recommended)" (user, 2026-12-04). Selected: option 1. The exact patch version is recorded as an assumption in the task-board spec for your review.
+- **Affects:** BOARD (task-board spec, to be written)
+
 ## Milestones
 
 | Phase | Name | Goal | Milestone | Check | Spec folder | Status |
