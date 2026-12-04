@@ -21,6 +21,12 @@ deploy/plane/data/
 .specx/board/
 # <<< specx (managed by SpecX)
 
+# Board build and test output
+plugins/specx/board/node_modules/
+plugins/specx/board/test-build/
+plugins/specx/board/test-results/
+plugins/specx/board/playwright-report/
+
 # Python bytecode
 __pycache__/
 *.pyc

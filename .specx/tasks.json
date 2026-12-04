@@ -500,7 +500,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "done",
       "depends_on": [],
       "files": [
         "plugins/specx/scripts/specx.py",
@@ -510,7 +510,7 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": "2026-12-04T10:40:41Z",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:41Z",
@@ -524,7 +524,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T1"
       ],
@@ -534,8 +534,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:41Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:41Z",
@@ -549,7 +549,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T2"
       ],
@@ -559,8 +559,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:41Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:41Z",
@@ -574,7 +574,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T3"
       ],
@@ -593,8 +593,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:41Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:41Z",
@@ -608,7 +608,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T2",
         "BOARD-T4"
@@ -622,8 +622,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:42Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:42Z",
@@ -637,7 +637,7 @@
       "type": "chore",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T5"
       ],
@@ -648,8 +648,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:42Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:42Z",
@@ -663,7 +663,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T6"
       ],
@@ -674,8 +674,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:42Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:42Z",
@@ -689,7 +689,7 @@
       "type": "chore",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T7"
       ],
@@ -701,8 +701,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-04T10:40:42Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/42",
+      "updated": "2026-12-04T15:21:36Z",
       "log": [
         {
           "time": "2026-12-04T10:40:42Z",

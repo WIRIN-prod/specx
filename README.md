@@ -16,6 +16,14 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 
 `/specx:init` and every build write `.specx/board/index.html`. Open it in a browser. It shows each task in its status column, which agent works on which task, its branch, and its pull request. It refreshes every 3 seconds.
 
+Each status column has four priority bands: urgent, high, medium, and low. To change the order of work, run `python3 plugins/specx/scripts/specx.py --root . board`, then open `http://localhost:8787/`:
+
+- Drag a card within a column to change its rank. Drag it to another band to change its priority.
+- Focus a card and press Alt+Up or Alt+Down to move it one place in its band. Press Alt+Left or Alt+Right to move it to the band above or below.
+- Drag a draft task with an approved spec into To do to queue it. Its priority is kept, and it goes to the end of the To do band.
+
+The server listens on `127.0.0.1` only. A page opened from a file shows the board, but it cannot change anything.
+
 ## Where SpecX keeps its files
 
 ```text

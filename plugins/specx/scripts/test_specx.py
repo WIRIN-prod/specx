@@ -1,12 +1,16 @@
 """Tests for specx.py and for the skill files. Run: python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'"""
+import hashlib
+import http.client
 import io
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
@@ -509,3 +513,138 @@ class StandardsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BoardServerTest(unittest.TestCase):
+    """HTTP tests for specx.py board. They use port 8787, one server at a time."""
+
+    def setUp(self):
+        self.root = make_project([task("AUTH-T1", "todo"), task("AUTH-T2", "todo")])
+        specx.render(self.root)
+        self.server = specx.make_board_server(self.root)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def request(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", specx.BOARD_PORT, timeout=5)
+        sent = {"Origin": "http://localhost:8787", "Host": "localhost:8787"}
+        sent.update(headers or {})
+        conn.request(method, path, body=body, headers=sent)
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, dict(resp.getheaders()), data
+
+    def move(self, payload, **headers):
+        body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+        headers.setdefault("Content-Type", "application/json")
+        return self.request("POST", "/api/tasks/AUTH-T1/move", body, headers)
+
+    def file_hash(self):
+        return hashlib.sha256(read_text(os.path.join(self.root, ".specx", "tasks.json")).encode()).hexdigest()
+
+    def test_pages_send_the_three_security_headers(self):  # BOARD-R25, BOARD-R26
+        status, headers, data = self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"<title>SpecX board</title>", data)
+        self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
+        status, _, data = self.request("GET", "/tasks.js")
+        self.assertEqual(status, 200)
+        self.assertTrue(data.startswith(b"window.SPECX_BOARD"))
+
+    def test_other_paths_return_not_found(self):  # BOARD-AC10
+        for path in ("/tasks.json", "/../tasks.json"):
+            status, _, data = self.request("GET", path)
+            self.assertEqual(status, 404)
+            self.assertEqual(json.loads(data)["error"]["code"], "not_found")
+
+    def test_other_methods_return_405(self):
+        status, _, data = self.request("PUT", "/api/tasks/AUTH-T1/move", b"{}", {"Content-Type": "application/json"})
+        self.assertEqual(status, 405)
+        self.assertEqual(json.loads(data)["error"]["message"], "Use GET or POST.")
+
+    def test_foreign_origin_is_refused_and_no_file_changes(self):  # BOARD-AC6, BOARD-R21
+        before = self.file_hash()
+        status, _, data = self.move({"priority": "high", "rank": 1}, Origin="http://evil.example")
+        self.assertEqual(status, 403)
+        self.assertEqual(json.loads(data)["error"]["code"], "forbidden_origin")
+        self.assertEqual(self.file_hash(), before)
+
+    def test_post_without_origin_is_refused(self):  # BOARD-R21
+        conn = http.client.HTTPConnection("127.0.0.1", specx.BOARD_PORT, timeout=5)
+        conn.request("POST", "/api/tasks/AUTH-T1/move", body=b'{"priority":"high","rank":1}',
+                     headers={"Host": "localhost:8787", "Content-Type": "application/json"})
+        self.assertEqual(conn.getresponse().status, 403)
+        conn.close()
+
+    def test_other_host_is_refused(self):  # BOARD-R22
+        status, _, _ = self.request("GET", "/", headers={"Host": "evil.example:8787"})
+        self.assertEqual(status, 403)
+
+    def test_body_limits_return_413_and_415(self):  # BOARD-AC7, BOARD-R23, BOARD-R24
+        big = b'{"priority":"high","rank":1,"x":"' + b"a" * 4097 + b'"}'
+        self.assertEqual(self.move(big)[0], 413)
+        self.assertEqual(self.move(b"0123456789", **{"Content-Type": "text/plain"})[0], 415)
+
+    def test_band_move_over_http_saves_and_returns_the_task(self):
+        status, _, data = self.move({"priority": "high", "rank": 1})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["task"]["priority"], "high")
+        stored = {t["id"]: t for t in read_tasks(self.root)}
+        self.assertEqual((stored["AUTH-T1"]["priority"], stored["AUTH-T1"]["rank"]), ("high", 1))
+
+    def test_a_repeated_move_changes_nothing(self):  # BOARD-R27, section 6.4 idempotency
+        self.move({"priority": "high", "rank": 1})
+        before = self.file_hash()
+        self.assertEqual(self.move({"priority": "high", "rank": 1})[0], 200)
+        self.assertEqual(self.file_hash(), before)
+
+    def test_queue_move_over_http_logs_the_board_marker(self):  # BOARD-AC2
+        root = make_project([task("AUTH-T1", "draft")])
+        approve_spec(root)
+        self.server.specx_root = root
+        status, _, _ = self.request("POST", "/api/tasks/AUTH-T1/move", b'{"status":"todo"}',
+                                    {"Content-Type": "application/json"})
+        self.assertEqual(status, 200)
+        stored = read_tasks(root)[0]
+        self.assertEqual(stored["status"], "todo")
+        self.assertIn("status: draft -> todo (board)", [e["text"] for e in stored["log"]])
+        shutil.rmtree(root, ignore_errors=True)
+
+    def test_refused_and_malformed_moves_return_their_codes(self):  # BOARD-R28, section 6.3
+        cases = [
+            (b"not json", 400, "invalid_input", "The request is not valid JSON."),
+            (b'{"priority":"high"}', 400, "invalid_input", "Send priority and rank, or status todo."),
+            (b'{"status":"in-progress"}', 409, "move_refused", "Status changes use the command line."),
+        ]
+        for body, status_code, code, message in cases:
+            status, _, data = self.move(body)
+            self.assertEqual(status, status_code)
+            self.assertEqual(json.loads(data)["error"], {"code": code, "message": message})
+        status, _, data = self.request("POST", "/api/tasks/AUTH-T9/move", b'{"status":"todo"}',
+                                       {"Content-Type": "application/json"})
+        self.assertEqual((status, json.loads(data)["error"]["code"]), (404, "unknown_task"))
+
+
+class BoardPortTest(unittest.TestCase):
+    def test_a_busy_port_exits_with_status_one(self):  # BOARD-AC8, BOARD-R20
+        root = make_project([task("AUTH-T1")])
+        blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        blocker.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        blocker.bind(("127.0.0.1", specx.BOARD_PORT))
+        blocker.listen(1)
+        try:
+            code, _, err = run(root, "board")
+        finally:
+            blocker.close()
+            shutil.rmtree(root, ignore_errors=True)
+        self.assertEqual(code, 1)
+        self.assertIn("Port 8787 is in use. Stop the other process and run again.", err)

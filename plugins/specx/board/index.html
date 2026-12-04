@@ -22,7 +22,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--sans); }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--review); outline-offset: 2px; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--review); outline-offset: 2px; }
 
   header {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 28px;
@@ -32,6 +32,7 @@
   #updated { font: 12px/1.4 var(--mono); color: var(--ink-2); }
 
   .build { padding: 18px 28px 6px; }
+  .section-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .build-bar { display: flex; height: 26px; border: 1px solid var(--ink); background: #f8f9fa; }
   .build-bar span { display: block; height: 100%; min-width: 0; }
   .build-bar span + span { border-left: 1px solid var(--paper); }
@@ -43,13 +44,18 @@
   .legend strong { color: var(--ink); font-weight: 700; }
 
   .working { padding: 14px 28px 16px; }
-  .section-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .working ul { margin: 0; padding: 0; list-style: none; }
   .working li { font: 14px/1.6 var(--mono); }
   .working li::before { content: "▸ "; color: var(--run); }
 
+  #notice {
+    display: none; margin: 14px 28px 0; padding: 10px 14px; border-left: 4px solid var(--blocked);
+    background: #f8f9fa; color: var(--ink);
+  }
+  #notice code { font: 13px var(--mono); }
+
   .lanes {
-    display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); overflow-x: auto;
+    display: grid; grid-template-columns: repeat(7, minmax(200px, 1fr)); overflow-x: auto;
     border-top: 1px solid var(--ink);
   }
   .lane { padding: 0 16px 28px; border-right: 1px solid var(--rule); min-width: 0; }
@@ -57,30 +63,34 @@
   .lane-head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 10px; border-top: 6px solid var(--c); margin: 0 -16px 4px; padding-left: 16px; padding-right: 16px; }
   .lane-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
   .lane-head .count { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lane summary { padding: 12px 0; font-weight: 700; cursor: pointer; border-top: 6px solid var(--cancelled); margin: 0 -16px; padding-left: 16px; }
   .empty { padding: 10px 0; font-size: 13px; color: var(--ink-2); }
 
-  .task { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); }
-  .task.blocked { box-shadow: inset 4px 0 0 var(--blocked); padding-left: 12px; margin-left: -12px; }
-  .task .id { font: 12px/1.3 var(--mono); color: var(--ink-2); }
-  .task .title { margin: 3px 0 5px; font-weight: 600; overflow-wrap: anywhere; }
-  .task .meta { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
-  .task .meta + .meta { margin-top: 2px; }
-  .task a { color: var(--review); font-weight: 600; }
-  .task .branch { font: 12px var(--mono); }
-  .task.moved { animation: moved 1.6s ease-out; }
+  .band { min-height: 34px; padding: 4px 0 6px; border-radius: 4px; }
+  .band.drop-target { background: rgba(28, 126, 214, .10); outline: 2px dashed var(--review); outline-offset: -2px; }
+  .band-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); margin: 6px 0 0; }
 
-  @keyframes moved { from { background: rgba(245, 159, 0, .38); } to { background: transparent; } }
-  @media (prefers-reduced-motion: reduce) { .task.moved { animation: none; } }
+  .card { padding: 11px 0 12px; border-bottom: 1px solid var(--rule); cursor: grab; }
+  .card.readonly { cursor: default; }
+  .card.blocked { box-shadow: inset 4px 0 0 var(--blocked); padding-left: 12px; margin-left: -12px; }
+  .card:focus-visible { outline: 3px solid var(--review); outline-offset: 2px; }
+  .card.dragging { opacity: .35; }
+  .card .id { font: 12px/1.3 var(--mono); color: var(--ink-2); }
+  .card .title { margin: 3px 0 5px; font-weight: 600; overflow-wrap: anywhere; }
+  .card .meta { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .card .meta + .meta { margin-top: 2px; }
+  .card a { color: var(--review); font-weight: 600; }
+  .card .branch { font: 12px var(--mono); }
+  .ghost { position: fixed; z-index: 10; width: 230px; pointer-events: none; background: #fff; opacity: .92;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .22); padding: 8px 10px; border-radius: 4px; }
 
   @media (max-width: 760px) {
     header, .build, .working { padding-left: 16px; padding-right: 16px; }
+    #notice { margin-left: 16px; margin-right: 16px; }
     .lanes { grid-template-columns: 1fr; overflow-x: visible; }
     .lane { border-right: 0; border-bottom: 1px solid var(--rule); }
     .lane-head { margin: 0 -16px 4px; }
   }
-
-  #error { display: none; margin: 14px 28px; padding: 10px 14px; border-left: 4px solid var(--blocked); background: #f8f9fa; color: var(--ink); }
-  #error code { font: 13px var(--mono); }
 </style>
 </head>
 <body>
@@ -88,7 +98,7 @@
   <h1>SpecX board</h1>
   <span id="updated">waiting for tasks.js</span>
 </header>
-<div id="error">Could not load tasks.js. Run <code>python3 plugins/specx/scripts/specx.py render</code> in the project, then refresh.</div>
+<div id="notice" role="alert"></div>
 <section class="build" aria-labelledby="build-title">
   <h2 id="build-title" class="section-title">Build status</h2>
   <div id="bar" class="build-bar" role="img" aria-label="Tasks by status"></div>
@@ -99,147 +109,6 @@
   <ul id="working"></ul>
 </section>
 <main id="lanes" class="lanes"></main>
-<script>
-(function () {
-  "use strict";
-  // Lanes shown as columns. Cancelled tasks appear in the build bar and the legend only.
-  var STATUSES = [
-    ["draft", "Draft", "--draft"],
-    ["todo", "To do", "--todo"],
-    ["in-progress", "In progress", "--run"],
-    ["blocked", "Blocked", "--blocked"],
-    ["in-review", "In review", "--review"],
-    ["done", "Done", "--done"],
-    ["cancelled", "Cancelled", "--cancelled"]
-  ];
-  var LANES = STATUSES.slice(0, 6);
-  var REFRESH_MS = 3000;
-  var previous = {};
-
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-  }
-
-  function safeUrl(value) {
-    // Only web links are shown as links; anything else is shown as text.
-    return typeof value === "string" && /^https?:\/\//.test(value) ? value : null;
-  }
-
-  function row(task, moved) {
-    var node = el("article", "task" + (task.status === "blocked" ? " blocked" : "") + (moved ? " moved" : ""));
-    node.appendChild(el("div", "id", task.id + (task.milestone ? "  ·  " + task.milestone : "")));
-    node.appendChild(el("div", "title", task.title || "(no title)"));
-    if (task.agent) node.appendChild(el("div", "meta", "Agent " + task.agent));
-    if (task.branch) node.appendChild(el("div", "meta branch", task.branch));
-    if (task.depends_on && task.depends_on.length) {
-      node.appendChild(el("div", "meta", "Waits for " + task.depends_on.join(", ")));
-    }
-    var url = safeUrl(task.pr);
-    if (url) {
-      var p = el("div", "meta");
-      var a = el("a", null, "Pull request");
-      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-      p.appendChild(a);
-      node.appendChild(p);
-    } else if (task.pr) {
-      node.appendChild(el("div", "meta", "PR " + task.pr));
-    }
-    if (task.log && task.log.length) {
-      var last = task.log[task.log.length - 1];
-      node.appendChild(el("div", "meta", last.time + "  " + last.text));
-    }
-    return node;
-  }
-
-  function buildBar(tasks) {
-    var bar = document.getElementById("bar");
-    var legend = document.getElementById("legend");
-    bar.textContent = "";
-    legend.textContent = "";
-    var total = tasks.length;
-    STATUSES.forEach(function (s) {
-      var n = tasks.filter(function (t) { return t.status === s[0]; }).length;
-      if (n > 0) {
-        var seg = el("span");
-        seg.style.flexGrow = String(n);
-        seg.style.background = "var(" + s[2] + ")";
-        seg.title = s[1] + ": " + n;
-        bar.appendChild(seg);
-      }
-      var item = el("li");
-      item.style.setProperty("--c", "var(" + s[2] + ")");
-      item.appendChild(el("strong", null, n));
-      item.appendChild(document.createTextNode(" " + s[1].toLowerCase()));
-      legend.appendChild(item);
-    });
-    if (total === 0) {
-      var empty = el("span");
-      empty.style.flexGrow = "1";
-      empty.style.background = "transparent";
-      bar.appendChild(empty);
-    }
-  }
-
-  function render(data) {
-    var tasks = (data && data.tasks) || [];
-    var lanes = document.getElementById("lanes");
-    var working = document.getElementById("working");
-    var next = {};
-    lanes.textContent = "";
-    working.textContent = "";
-
-    LANES.forEach(function (s) {
-      var lane = el("section", "lane");
-      lane.style.setProperty("--c", "var(" + s[2] + ")");
-      var group = tasks.filter(function (t) { return t.status === s[0]; });
-      var head = el("div", "lane-head");
-      head.appendChild(el("h2", null, s[1]));
-      head.appendChild(el("span", "count", group.length));
-      lane.appendChild(head);
-      if (!group.length) lane.appendChild(el("div", "empty", "Nothing here."));
-      group.forEach(function (t) {
-        // A task that changed status since the last refresh gets one highlight.
-        var moved = previous[t.id] !== undefined && previous[t.id] !== t.status;
-        lane.appendChild(row(t, moved));
-      });
-      lanes.appendChild(lane);
-    });
-
-    var busy = tasks.filter(function (t) { return t.status === "in-progress"; });
-    if (!busy.length) working.appendChild(el("li", null, "Nothing is in progress."));
-    busy.forEach(function (t) {
-      working.appendChild(el("li", null, (t.agent || "unassigned") + "  →  " + t.id + "  " + (t.title || "")));
-    });
-
-    tasks.forEach(function (t) { next[t.id] = t.status; });
-    previous = next;
-
-    buildBar(tasks);
-    document.getElementById("updated").textContent = "Updated " + (data && data.generatedAt ? data.generatedAt : "unknown");
-  }
-
-  function load() {
-    var script = document.createElement("script");
-    // file:// pages cannot be cached; over http, add a query so the browser refetches.
-    script.src = "tasks.js" + (/^https?:/.test(location.protocol) ? "?t=" + Date.now() : "");
-    script.onload = function () {
-      script.remove();
-      document.getElementById("error").style.display = "none";
-      render(window.SPECX_BOARD);
-    };
-    script.onerror = function () {
-      script.remove();
-      document.getElementById("error").style.display = "block";
-    };
-    document.body.appendChild(script);
-  }
-
-  load();
-  setInterval(load, REFRESH_MS);
-})();
-</script>
+<script src="index.js" defer></script>
 </body>
 </html>
