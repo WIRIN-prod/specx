@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""SpecX command line tool. Standard library only; POSIX (uses fcntl for the task lock).
+
+Commands:
+  settings   check and print .specx/settings.json
+  scaffold   create the .specx layout from the plugin, never overwrite a file
+  gitignore  write the managed .gitignore block for the commit choice
+  validate   check tasks.json against the specs and the dependency graph
+  wave       print the tasks that can be built now, as JSON
+  task set   update one task, validate, log the change, and re-render the board
+  render     write .specx/board/tasks.js and the board page
+"""
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import sys
+from datetime import datetime, timezone
+
+PLUGIN = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+STATUSES = ("draft", "todo", "in-progress", "blocked", "in-review", "done", "cancelled")
+TYPES = ("feature", "bug", "chore", "spike")
+ID_RE = re.compile(r"^[A-Z0-9][A-Z0-9._-]*$")
+GATE_BEGIN = "# >>> specx (managed by SpecX; do not edit this block)"
+GATE_END = "# <<< specx (managed by SpecX)"
+ROLES = ("planner", "executor", "verifier")
+LEVELS = ("minimal", "balanced", "full")
+
+
+class SpecxError(Exception):
+    """A check failed. The message is shown to the user."""
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def specx_dir(root):
+    return os.path.join(os.path.abspath(root), ".specx")
+
+
+def load_settings(root):
+    path = os.path.join(specx_dir(root), "settings.json")
+    if not os.path.isfile(path):
+        raise SpecxError(f"SpecX settings not found at {path}. Run SpecX init.")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise SpecxError(f"SpecX settings are not valid JSON: {e}")
+    if not isinstance(data, dict):
+        raise SpecxError("SpecX settings must be a JSON object.")
+    if data.get("question_level") not in LEVELS:
+        raise SpecxError("question_level must be minimal, balanced, or full.")
+    if not isinstance(data.get("commit"), bool):
+        raise SpecxError("commit must be true or false.")
+    models = data.get("models")
+    if not isinstance(models, dict):
+        raise SpecxError("models must be a JSON object.")
+    for role in ROLES:
+        if role not in models:
+            raise SpecxError(f"models.{role} is required.")
+        if not isinstance(models[role], str) or not models[role].strip():
+            raise SpecxError(f"models.{role} must be a non-empty string.")
+    return data
+
+
+def cmd_settings(args):
+    data = load_settings(args.root)
+    print(f"question_level={data['question_level']}")
+    print(f"commit={'true' if data['commit'] else 'false'}")
+    for role in ROLES:
+        print(f"{role}={data['models'][role]}")
+
+
+def cmd_scaffold(args):
+    base = specx_dir(args.root)
+    sources = [(os.path.join(PLUGIN, "rules", "RULES.md"), os.path.join(base, "RULES.md"))]
+    layout = os.path.join(PLUGIN, "templates", "layout")
+    for dirpath, _, names in os.walk(layout):
+        for name in names:
+            src = os.path.join(dirpath, name)
+            rel = os.path.relpath(src, layout)
+            sources.append((src, os.path.join(base, rel)))
+    created = []
+    for src, dst in sources:
+        if os.path.exists(dst):
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+        created.append(os.path.relpath(dst, os.path.abspath(args.root)))
+    print("created: " + (", ".join(created) if created else "nothing; all files exist"))
+
+
+def cmd_gitignore(args):
+    if args.commit not in ("yes", "no"):
+        raise SpecxError("--commit must be yes or no.")
+    path = os.path.join(os.path.abspath(args.root), ".gitignore")
+    text = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    lines = text.splitlines()
+    if GATE_BEGIN in lines and GATE_END in lines:
+        lines = lines[: lines.index(GATE_BEGIN)] + lines[lines.index(GATE_END) + 1 :]
+    outside = [l.strip() for l in lines]
+    if args.commit == "yes":
+        if ".specx/" in outside or ".specx" in outside:
+            raise SpecxError("Remove the line `.specx/` from .gitignore. It hides the record from git.")
+        block = [GATE_BEGIN, ".specx/worktrees/", ".specx/board/", GATE_END]
+    else:
+        block = [GATE_BEGIN, ".specx/", GATE_END]
+    while lines and lines[-1] == "":
+        lines.pop()
+    out = lines + ([""] if lines else []) + block
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"managed block written to {path} (commit={args.commit})")
+
+
+def read_tasks(root):
+    path = os.path.join(specx_dir(root), "tasks.json")
+    if not os.path.isfile(path):
+        raise SpecxError(f"Task list not found at {path}. Run SpecX init.")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise SpecxError(f"tasks.json is not valid JSON: {e}")
+    if not isinstance(data, dict) or not isinstance(data.get("tasks"), list):
+        raise SpecxError("tasks.json must be an object with a tasks list.")
+    return data
+
+
+def write_json_atomic(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def problems(root, data):
+    """Return a list of problem strings; empty means valid."""
+    out, seen, tasks = [], set(), data["tasks"]
+    base = specx_dir(root)
+    by_id = {}
+    for i, t in enumerate(tasks):
+        label = f"task #{i + 1}"
+        if not isinstance(t, dict):
+            out.append(f"{label} must be an object.")
+            continue
+        tid = t.get("id")
+        if not isinstance(tid, str) or not ID_RE.match(tid):
+            out.append(f"{label} has an invalid id.")
+            continue
+        label = tid
+        if tid in seen:
+            out.append(f"{label} is listed twice.")
+        seen.add(tid)
+        by_id[tid] = t
+        if t.get("status") not in STATUSES:
+            out.append(f"{label} has an unknown status.")
+        if t.get("type") not in TYPES:
+            out.append(f"{label} has an unknown type.")
+        deps = t.get("depends_on", [])
+        if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
+            out.append(f"{label} depends_on must be a list of ids.")
+        files = t.get("files", [])
+        if not isinstance(files, list):
+            out.append(f"{label} files must be a list.")
+            files = []
+        if t.get("status") == "todo" and not files:
+            out.append(f"{label} needs a non-empty files list before it can be built.")
+        spec = t.get("spec")
+        if not isinstance(spec, str) or not spec.endswith("spec.md"):
+            out.append(f"{label} must name its spec file.")
+        else:
+            spec_path = os.path.join(base, spec)
+            if not os.path.isfile(spec_path):
+                out.append(f"{label}: spec file {spec} does not exist.")
+            else:
+                with open(spec_path, encoding="utf-8") as f:
+                    if tid not in f.read():
+                        out.append(f"{label} is not mentioned in {spec}.")
+    for tid, t in by_id.items():
+        for d in t.get("depends_on", []) if isinstance(t.get("depends_on", []), list) else []:
+            if d not in by_id:
+                out.append(f"{tid} depends on {d}, which is not in tasks.json.")
+    out.extend(cycle_problems(by_id))
+    return out
+
+
+def cycle_problems(by_id):
+    state, out = {}, []
+
+    def visit(node, stack):
+        state[node] = 1
+        for d in by_id[node].get("depends_on", []):
+            if d not in by_id:
+                continue
+            if state.get(d) == 1:
+                out.append("dependency cycle: " + " -> ".join(stack + [d]))
+            elif state.get(d) is None:
+                visit(d, stack + [d])
+        state[node] = 2
+
+    for node in by_id:
+        if state.get(node) is None:
+            visit(node, [node])
+    return out
+
+
+def cmd_validate(args):
+    data = read_tasks(args.root)
+    found = problems(args.root, data)
+    if found:
+        raise SpecxError("\n".join(found))
+    print(f"valid: {len(data['tasks'])} tasks")
+
+
+def cmd_wave(args):
+    data = read_tasks(args.root)
+    found = problems(args.root, data)
+    if found:
+        raise SpecxError("\n".join(found))
+    by_id = {t["id"]: t for t in data["tasks"]}
+    ready, taken = [], set()
+    for t in data["tasks"]:
+        if t["status"] != "todo":
+            continue
+        if not all(by_id[d]["status"] in ("done", "in-review") for d in t.get("depends_on", [])):
+            continue
+        files = set(t.get("files", []))
+        if any(p in taken for p in files):
+            continue
+        taken |= files
+        ready.append(t["id"])
+    waiting = [t["id"] for t in data["tasks"] if t["status"] == "todo" and t["id"] not in ready]
+    print(json.dumps({"ready": ready, "waiting": waiting}, indent=2))
+
+
+def cmd_task_set(args):
+    if args.status is not None and args.status not in STATUSES:
+        raise SpecxError(f"status must be one of: {', '.join(STATUSES)}.")
+    os.makedirs(specx_dir(args.root), exist_ok=True)
+    lock_path = os.path.join(specx_dir(args.root), ".tasks.lock")
+    with open(lock_path, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = read_tasks(args.root)
+        task = next((t for t in data["tasks"] if t.get("id") == args.id), None)
+        if task is None:
+            raise SpecxError(f"{args.id} is not in tasks.json.")
+        changes = {}
+        if args.status is not None:
+            changes["status"] = args.status
+        for key in ("agent", "branch", "pr", "note"):
+            value = getattr(args, key)
+            if value is not None:
+                changes["log" if key == "note" else key] = value
+        if not changes:
+            raise SpecxError("Nothing to change. Pass --status, --agent, --branch, --pr, or --note.")
+        for key, value in changes.items():
+            if key == "log":
+                task.setdefault("log", []).append({"time": now(), "text": value})
+            else:
+                task[key] = value
+        task["updated"] = now()
+        found = problems(args.root, data)
+        if found:
+            raise SpecxError("\n".join(found))
+        write_json_atomic(os.path.join(specx_dir(args.root), "tasks.json"), data)
+    render(args.root)
+    print(json.dumps(task, indent=2, ensure_ascii=False))
+
+
+def render(root):
+    data = read_tasks(root)
+    board = os.path.join(specx_dir(root), "board")
+    os.makedirs(board, exist_ok=True)
+    src = os.path.join(PLUGIN, "board", "index.html")
+    shutil.copyfile(src, os.path.join(board, "index.html"))
+    payload = {"generatedAt": now(), "tasks": data["tasks"]}
+    tmp = os.path.join(board, "tasks.js.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("window.SPECX_BOARD = " + json.dumps(payload, ensure_ascii=False) + ";\n")
+    os.replace(tmp, os.path.join(board, "tasks.js"))
+    return os.path.join(board, "index.html")
+
+
+def cmd_render(args):
+    print("board: " + render(args.root))
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="specx.py", description="SpecX command line tool.")
+    p.add_argument("--root", default=".", help="project root (default: current folder)")
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("settings").set_defaults(func=cmd_settings)
+    sub.add_parser("scaffold").set_defaults(func=cmd_scaffold)
+    g = sub.add_parser("gitignore")
+    g.add_argument("--commit", required=True, choices=("yes", "no"))
+    g.set_defaults(func=cmd_gitignore)
+    sub.add_parser("validate").set_defaults(func=cmd_validate)
+    sub.add_parser("wave").set_defaults(func=cmd_wave)
+    sub.add_parser("render").set_defaults(func=cmd_render)
+    t = sub.add_parser("task")
+    ts = t.add_subparsers(dest="task_command", required=True)
+    s = ts.add_parser("set")
+    s.add_argument("id")
+    s.add_argument("--status")
+    s.add_argument("--agent")
+    s.add_argument("--branch")
+    s.add_argument("--pr")
+    s.add_argument("--note")
+    s.set_defaults(func=cmd_task_set)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except SpecxError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

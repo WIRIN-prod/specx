@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpecX board</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#172b4d; --muted:#6b778c; --line:#dfe1e6; --accent:#0052cc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 20px; background:#fff; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  #updated { color:var(--muted); font-size:12px; }
+  #agents { padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); }
+  #agents h2 { font-size:12px; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
+  .agent { display:inline-block; margin:2px 6px 2px 0; padding:3px 8px; border-radius:12px; background:#deebff; color:var(--accent); }
+  #board { display:grid; grid-template-columns:repeat(6, minmax(190px, 1fr)); gap:12px; padding:16px 20px; overflow-x:auto; }
+  .col { background:#ebecf0; border-radius:6px; padding:8px; min-height:120px; }
+  .col h3 { font-size:12px; text-transform:uppercase; margin:4px 4px 8px; color:var(--muted); display:flex; justify-content:space-between; }
+  .card { background:var(--card); border-radius:4px; padding:8px 10px; margin-bottom:8px; box-shadow:0 1px 1px rgba(9,30,66,.2); }
+  .card .id { font-size:11px; color:var(--muted); }
+  .card .title { margin:2px 0 6px; font-weight:600; }
+  .card .meta { font-size:12px; color:var(--muted); }
+  .card a { color:var(--accent); }
+  .pill { display:inline-block; font-size:11px; padding:1px 6px; border-radius:3px; background:#eee; margin-right:4px; }
+  .blocked { border-left:4px solid #de350b; }
+  .empty { color:var(--muted); font-size:12px; padding:6px; }
+  #error { display:none; margin:12px 20px; padding:10px; background:#ffebe6; color:#bf2600; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SpecX board</h1>
+  <span id="updated">waiting for tasks.js</span>
+  <span id="counts" class="meta"></span>
+</header>
+<div id="error">Could not load tasks.js. Run <code>python3 plugins/specx/scripts/specx.py render</code> in the project, then refresh.</div>
+<section id="agents"><h2>Agents working now</h2><div id="working"><span class="empty">No task is in progress.</span></div></section>
+<main id="board"></main>
+<script>
+(function () {
+  "use strict";
+  var COLUMNS = [
+    ["draft", "Draft"], ["todo", "To do"], ["in-progress", "In progress"],
+    ["blocked", "Blocked"], ["in-review", "In review"], ["done", "Done"]
+  ];
+  var REFRESH_MS = 3000;
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function safeUrl(value) {
+    // Only web links are shown as links; anything else is shown as text.
+    return typeof value === "string" && /^https?:\/\//.test(value) ? value : null;
+  }
+
+  function card(task) {
+    var node = el("div", "card" + (task.status === "blocked" ? " blocked" : ""));
+    node.appendChild(el("div", "id", task.id + (task.milestone ? "  ·  " + task.milestone : "")));
+    node.appendChild(el("div", "title", task.title || "(no title)"));
+    var meta = el("div", "meta");
+    if (task.type) meta.appendChild(el("span", "pill", task.type));
+    if (task.agent) meta.appendChild(el("span", "pill", "agent: " + task.agent));
+    if (task.branch) meta.appendChild(el("span", "pill", task.branch));
+    node.appendChild(meta);
+    if (task.depends_on && task.depends_on.length) {
+      node.appendChild(el("div", "meta", "waits for " + task.depends_on.join(", ")));
+    }
+    var url = safeUrl(task.pr);
+    if (url) {
+      var a = el("a", null, "pull request");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      var p = el("div", "meta"); p.appendChild(a); node.appendChild(p);
+    } else if (task.pr) {
+      node.appendChild(el("div", "meta", "PR: " + task.pr));
+    }
+    if (task.log && task.log.length) {
+      var last = task.log[task.log.length - 1];
+      node.appendChild(el("div", "meta", last.time + " " + last.text));
+    }
+    return node;
+  }
+
+  function render(data) {
+    var tasks = (data && data.tasks) || [];
+    var board = document.getElementById("board");
+    var working = document.getElementById("working");
+    board.textContent = "";
+    working.textContent = "";
+    COLUMNS.forEach(function (c) {
+      var col = el("section", "col");
+      var group = tasks.filter(function (t) { return t.status === c[0]; });
+      var head = el("h3"); head.appendChild(el("span", null, c[1])); head.appendChild(el("span", null, group.length));
+      col.appendChild(head);
+      if (!group.length) col.appendChild(el("div", "empty", "none"));
+      group.forEach(function (t) { col.appendChild(card(t)); });
+      board.appendChild(col);
+    });
+    var busy = tasks.filter(function (t) { return t.status === "in-progress"; });
+    if (!busy.length) working.appendChild(el("span", "empty", "No task is in progress."));
+    busy.forEach(function (t) {
+      working.appendChild(el("span", "agent", (t.agent || "unassigned") + " → " + t.id));
+    });
+    document.getElementById("updated").textContent = "updated " + (data && data.generatedAt ? data.generatedAt : "unknown");
+    var counts = COLUMNS.map(function (c) {
+      return c[1] + " " + tasks.filter(function (t) { return t.status === c[0]; }).length;
+    });
+    document.getElementById("counts").textContent = tasks.length + " tasks · " + counts.join(" · ");
+  }
+
+  function load() {
+    var script = document.createElement("script");
+    // file:// pages cannot be cached; over http, add a query so the browser refetches.
+    script.src = "tasks.js" + (/^https?:/.test(location.protocol) ? "?t=" + Date.now() : "");
+    script.onload = function () {
+      script.remove();
+      document.getElementById("error").style.display = "none";
+      render(window.SPECX_BOARD);
+    };
+    script.onerror = function () {
+      script.remove();
+      document.getElementById("error").style.display = "block";
+    };
+    document.body.appendChild(script);
+  }
+
+  load();
+  setInterval(load, REFRESH_MS);
+})();
+</script>
+</body>
+</html>

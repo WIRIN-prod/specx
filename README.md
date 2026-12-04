@@ -2,14 +2,32 @@
 
 SpecX is a Claude Code plugin. You decide. Agents execute.
 
-## Commands
+## Skills
 
-| Command | What it does |
+| Skill | What it does |
 |---|---|
-| `/specx:init` | Sets the model for each role and the question level. Saves them in `specx/settings.json`. |
-| `/specx:plan` | Writes one build-ready spec and its tasks for one phase. It writes no application code. |
-| `/specx:execute` | Builds one approved task in its own git worktree, using the executor model. |
-| `/specx:verify` | Checks one finished task with a standalone verifier. It reports PASS or FAIL. |
+| `/specx:init` | Creates `.specx/`. Saves the models, the question level, and whether git tracks `.specx`. Writes the board. |
+| `/specx:plan` | Writes one feature spec and its tasks for one phase. Writes no application code. |
+| `/specx:execute` | Builds every approved task in parallel waves, one git worktree and one pull request per task. Stops when nothing is left to build. |
+| `/specx:review` | Checks each finished task with a standalone verifier, and reviews each milestone with end-to-end and security checks. |
+
+## The board
+
+`/specx:init` and every build write `.specx/board/index.html`. Open it in a browser. It shows each task in its status column, which agent works on which task, its branch, and its pull request. It refreshes every 3 seconds.
+
+## Where SpecX keeps its files
+
+```text
+.specx/
+  settings.json   models and choices
+  RULES.md        the rules
+  spec.md         the root spec; each feature folder has its own spec.md
+  tasks.json      every task
+  board/          the board (generated, not committed)
+  worktrees/      open task worktrees (never committed)
+```
+
+Each feature is a folder, like a Next.js App Router page. Its `spec.md` holds the plan for that feature.
 
 ## Requirements
 
@@ -34,12 +52,12 @@ To install the plugin, run these commands in Claude Code:
 
 ## Start
 
-1. Run `/specx:init` in your project.
-2. Run `/specx:plan` to write the spec for the next phase.
-3. Approve the spec.
-4. Run `/specx:execute` to build the first task.
-5. Run `/specx:verify` to check the task.
+1. Run `/specx:init` in your project. Answer the questions. Open `.specx/board/index.html`.
+2. Run `/specx:plan` to write the spec for a feature. Approve the spec.
+3. Run `/specx:execute`. It builds all approved tasks and stops when nothing is left.
+4. Review the pull requests and merge the ones you approve.
+5. Run `/specx:review` to check the milestones before the demo.
 
-## Migrating from version 0.x
+## Migrating from version 1.x
 
-Projects made with version 0.x use the old commands. Run `/specx:init`. Then run `/specx:plan`.
+Version 2.0 moves the record from `specx/` to `.specx/` and replaces `specx/TASKS.md` with `.specx/tasks.json`. Commands are now skills. Move the folder with `git mv specx .specx`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . validate`. Projects on 0.x must run `/specx:init` first.

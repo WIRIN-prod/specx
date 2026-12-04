@@ -2,8 +2,6 @@
 .DS_Store
 graphify-out/
 
-# SpecX task worktrees (execute creates them here and removes them when done)
-.specx/
 
 # specX secrets and scratch
 .env
@@ -17,3 +15,8 @@ secret-key-*.csv
 # Local Plane leftovers (no longer used by SpecX) hold real secrets; never commit them
 deploy/plane/plane.env
 deploy/plane/data/
+
+# >>> specx (managed by SpecX; do not edit this block)
+.specx/worktrees/
+.specx/board/
+# <<< specx (managed by SpecX)
