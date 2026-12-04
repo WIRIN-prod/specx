@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: approved
-version: 1
+version: 2
 parent: ROOT
 depends_on: []
 ---
@@ -259,7 +259,9 @@ Any other field set returns 400 `invalid_input` with the message "Send priority 
 
 - A `priority` outside the four levels is a problem.
 - A `rank` that is not an integer of 1 or more is a problem.
-- Two tasks with the same `status`, `priority`, and `rank` is a problem. The message names both IDs.
+- Two tasks with the same `status`, `priority`, and `rank` is a problem. The message names both IDs (BOARD-D7: only ranked tasks count).
+- The three messages are: "<ID> has an unknown priority.", "<ID> has an invalid rank.", and "<ID> and <ID> have the same rank in <status>/<priority>." (BOARD-D6).
+- The `task set` message "Nothing to change" keeps its current text (BOARD-D8).
 
 **Migration.** No data migration. Old tasks stay valid, because `priority` and `rank` are optional. Rollback: remove the two fields from the tasks that have them.
 
@@ -470,6 +472,27 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Answer:** "You decide" (user, 2026-12-04). Agent choice: option 1, no performance target until the task count grows.
 - **Affects:** §6.12, BOARD-T3
 
+### BOARD-D6: Wording of the validation messages
+
+- **Status:** answered (2026-12-04)
+- **Question:** Which wording should the three new validation messages use?
+- **Answer:** "Use the proposed wording (Recommended)" (user, 2026-12-04). The messages are in §6.4.
+- **Affects:** BOARD-T1
+
+### BOARD-D7: Unranked tasks as duplicates
+
+- **Status:** answered (2026-12-04)
+- **Question:** Should two tasks with no rank count as duplicates?
+- **Answer:** "No, only ranked tasks can clash (Recommended)" (user, 2026-12-04). Only ranked tasks are checked for duplicates.
+- **Affects:** BOARD-T1, BOARD-R4
+
+### BOARD-D8: Text of the "Nothing to change" message
+
+- **Status:** answered (2026-12-04)
+- **Question:** Should the `task set` message list the new options?
+- **Answer:** "Leave it as is (Recommended)" (user, 2026-12-04). The text stays unchanged.
+- **Affects:** BOARD-T1
+
 ## 10. Milestones
 
 | ID | Goal | Done when | Tasks |
@@ -634,3 +657,4 @@ None yet. The behaviors that need your confirmation are in BOARD-D3.
 |---|---|---|---|
 | 1 | 2026-12-04 | Created from ROOT-D60 to ROOT-D78 and the BOARD-M1 milestone | — |
 | 1 | 2026-12-04 | Approved. BOARD-D1 to BOARD-D5 answered by delegation ("You decide"). | user, "approve" |
+| 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |
