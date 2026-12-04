@@ -2,6 +2,14 @@
 
 Where the project stands, for the user to read at a glance. The main session updates this file whenever a task, milestone, or decision changes. Task details live in the specs; if this file and a spec disagree, the spec is the record, and the difference is a problem to fix.
 
+## Migration to 2.0.0
+
+- The record moved from `specx/` to `.specx/`. The task list moved from `TASKS.md` to `tasks.json`.
+- The record's `.gitignore` block now ignores only `.specx/worktrees/` and `.specx/board/`.
+- ROOT-T7 is `blocked`. Its release, v0.6.0, is superseded. Waiting for the user to cancel it or plan it again. It has no files recorded.
+- ROOT-T5 is `in-progress` in the old TASKS.md, but this file says it is done. Waiting for the user to say which is correct.
+- ROOT-P1-M5, ROOT-P1-M6, and ROOT-P1-M8 are `in-review`, with no pull request recorded. Waiting for the user to say whether they are merged.
+
 ## Now
 
 Task worktrees are now created at `.specx/<task-id>` in the project and removed when the task is complete (ROOT-D59, ROOT-T21). ROOT-T21 merged in [#25](https://github.com/WIRIN-prod/specx/pull/25).

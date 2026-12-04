@@ -16,25 +16,30 @@ jobs:
           python3 -m json.tool .claude-plugin/marketplace.json > /dev/null
           python3 -m json.tool plugins/specx/.claude-plugin/plugin.json > /dev/null
           python3 -m json.tool plugins/specx/hooks/hooks.json > /dev/null
+          python3 -m json.tool .specx/tasks.json > /dev/null
       - name: Guard hook works
         run: python3 plugins/specx/hooks/guard_test.py
-      - name: SpecX skill file has the sections, settings check, and short sentences
-        run: python3 -m unittest discover -s plugins/specx/scripts -p 'specx_skill_test.py'
-      - name: Skill has frontmatter and no unfilled placeholders
+      - name: SpecX CLI and skill tests pass
+        run: python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'
+      - name: This repository's SpecX record is valid
+        run: python3 plugins/specx/scripts/specx.py --root . validate
+      - name: Every skill has frontmatter with its own name
         run: |
-          f=plugins/specx/skills/specx/SKILL.md
-          head -1 "$f" | grep -qx -- '---'
-          grep -qx "name: specx" "$f"
-          grep -q '^description: ' "$f"
-          if grep -q '{{SKILL_NAME}}\|{{RULES}}' "$f"; then exit 1; fi
-      - name: Rules in this repository match the plugin template
+          for d in plugins/specx/skills/*/; do
+            name=$(basename "$d")
+            f="$d/SKILL.md"
+            head -1 "$f" | grep -qx -- '---'
+            grep -qx "name: $name" "$f"
+            grep -q '^description: ' "$f"
+          done
+      - name: Rules in this repository match the plugin rules
         run: |
-          diff -u plugins/specx/templates/RULES.md specx/RULES.md
+          diff -u plugins/specx/rules/RULES.md .specx/RULES.md
           python3 - <<'PY'
           import re
-          rules = open("plugins/specx/templates/RULES.md").read().strip()
+          rules = open("plugins/specx/rules/RULES.md").read().strip()
           for name in ("CLAUDE.md", "AGENTS.md"):
               text = open(name).read()
               m = re.search(r"<!-- specx:rules:begin -->\n(.*?)\n<!-- specx:rules:end -->", text, re.S)
-              assert m and m.group(1).strip() == rules, f"{name} rules differ from plugin template"
+              assert m and m.group(1).strip() == rules, f"{name} rules differ from plugin rules"
           PY

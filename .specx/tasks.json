@@ -1,0 +1,498 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "ROOT-T1",
+      "title": "Align SpecX workflows with agent-skills",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/1",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T2",
+      "title": "Add the Explore pre-planning command",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T1"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/2",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T3",
+      "title": "Phased delivery and visible control",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T2"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/3",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T4",
+      "title": "Run the guard without python3",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T3"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/4",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T5",
+      "title": "End-to-end sample run",
+      "type": "spike",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "in-progress",
+      "depends_on": [
+        "ROOT-T4"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T6",
+      "title": "Launch README",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T5"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/18",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T7",
+      "title": "Release v0.6.0",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "blocked",
+      "depends_on": [
+        "ROOT-T5",
+        "ROOT-T6"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": null,
+      "log": [
+        {
+          "time": "2026-12-04T00:00:00Z",
+          "text": "Migrated from TASKS.md as todo. Blocked: release v0.6.0 is superseded; user decides to cancel or re-plan. No files recorded."
+        }
+      ]
+    },
+    {
+      "id": "ROOT-T8",
+      "title": "Write SpecX documents in Simplified Technical English",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T4"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/5",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T9",
+      "title": "Add new TASKS.md columns on upgrade",
+      "type": "bug",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T8"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/6",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T10",
+      "title": "Require exact error bodies in specs",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T9"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/7",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T11",
+      "title": "Require a check that fails before the change",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T10"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/8",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T12",
+      "title": "Forbid pattern kills and limit build assumptions",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T11"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/9",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T13",
+      "title": "Ask for a branch only when several exist; commit the rule files",
+      "type": "bug",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T12"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/10",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T14",
+      "title": "Block pattern kills in SpecX worktrees",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T12"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/11",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T15",
+      "title": "Record delegated choices",
+      "type": "feature",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T14"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/12",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T16",
+      "title": "Place milestones in the root spec",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T15"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/13",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T17",
+      "title": "Make rule 10 hold for long requirements",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T16"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/14",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T18",
+      "title": "Stop plan from filling in behavior",
+      "type": "bug",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T17"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/15",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T19",
+      "title": "Group questions into rounds",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T18"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/16",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T20",
+      "title": "Use the installed version when a lookup times out",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [
+        "ROOT-T19"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/17",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-T21",
+      "title": "Keep task worktrees in .specx and remove them when done",
+      "type": "chore",
+      "spec": "spec.md",
+      "milestone": null,
+      "status": "done",
+      "depends_on": [],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/25",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M1",
+      "title": "Read the question level and model settings",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "1",
+      "status": "done",
+      "depends_on": [],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/19",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M2",
+      "title": "Add the coding guide and its NOTICE file",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "2",
+      "status": "done",
+      "depends_on": [
+        "ROOT-P1-M1"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/20",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M3",
+      "title": "Write the plan command and the plan template",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "3",
+      "status": "done",
+      "depends_on": [
+        "ROOT-P1-M2"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/21",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M4",
+      "title": "Write the execute command for one task",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "4",
+      "status": "done",
+      "depends_on": [
+        "ROOT-P1-M3"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/22",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M5",
+      "title": "Write the verify command with the standalone agent",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "5",
+      "status": "in-review",
+      "depends_on": [
+        "ROOT-P1-M4"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M6",
+      "title": "Write specx init: the user chooses the model for each role",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "6",
+      "status": "in-review",
+      "depends_on": [
+        "ROOT-P1-M5"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M7",
+      "title": "Remove the old commands, migrate, and release 1.0.0",
+      "type": "chore",
+      "spec": "rewrite/spec.md",
+      "milestone": "7",
+      "status": "done",
+      "depends_on": [
+        "ROOT-P1-M6"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/23",
+      "updated": null,
+      "log": []
+    },
+    {
+      "id": "ROOT-P1-M8",
+      "title": "Merge the skills into one skill file, keep the slash commands, and add install steps",
+      "type": "feature",
+      "spec": "rewrite/spec.md",
+      "milestone": "8",
+      "status": "in-review",
+      "depends_on": [
+        "ROOT-P1-M7"
+      ],
+      "files": [],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": null,
+      "log": []
+    }
+  ]
+}
