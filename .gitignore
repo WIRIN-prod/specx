@@ -20,3 +20,7 @@ deploy/plane/data/
 .specx/worktrees/
 .specx/board/
 # <<< specx (managed by SpecX)
+
+# Python bytecode
+__pycache__/
+*.pyc
