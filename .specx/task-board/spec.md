@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: approved
-version: 2
+version: 3
 parent: ROOT
 depends_on: []
 ---
@@ -273,6 +273,8 @@ Any other field set returns 400 `invalid_input` with the message "Send priority 
 4. Insert X at index p - 1 of L. Assign ranks 1 to len(L) + 1 in list order to all tasks of L and X.
 5. Set X's `priority` to B's priority. Set X's `updated` to the current UTC time.
 
+**Queue move (BOARD-D9).** When X moves to To do, X keeps its priority. X is appended to the end of the To do band for that priority, with rank = (number of tasks in that band) + 1. The draft band then renumbers from 1 in rank order, as in step 1.
+
 A repeated move with the same values changes nothing and writes no log entry. This makes each POST idempotent.
 
 ### 6.5 Flows
@@ -493,6 +495,16 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Answer:** "Leave it as is (Recommended)" (user, 2026-12-04). The text stays unchanged.
 - **Affects:** BOARD-T1
 
+### BOARD-D9: Where a queued card lands in To do
+
+- **Status:** answered (2026-12-04)
+- **Question:** Where should a draft card go when it is queued into To do: at the end of the To do band for its priority, or keep its old rank and be refused on a collision?
+- **Options:**
+  1. Append to the end of the To do band for its priority, and renumber the draft band. Recommended.
+  2. Keep its old rank. The move is refused when that rank is taken in To do.
+- **Answer:** "Go with option A" (user, 2026-12-04). Selected: option 1.
+- **Affects:** BOARD-T2, BOARD-R12
+
 ## 10. Milestones
 
 | ID | Goal | Done when | Tasks |
@@ -657,4 +669,5 @@ None yet. The behaviors that need your confirmation are in BOARD-D3.
 |---|---|---|---|
 | 1 | 2026-12-04 | Created from ROOT-D60 to ROOT-D78 and the BOARD-M1 milestone | — |
 | 1 | 2026-12-04 | Approved. BOARD-D1 to BOARD-D5 answered by delegation ("You decide"). | user, "approve" |
+| 3 | 2026-12-04 | Queue placement: append to the To do band (BOARD-D9) | user, "Go with option A" |
 | 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |
