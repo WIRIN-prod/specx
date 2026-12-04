@@ -1,7 +1,7 @@
 ---
 id: BOARD
 title: Task board
-status: draft
+status: approved
 version: 1
 parent: ROOT
 depends_on: []
@@ -633,3 +633,4 @@ None yet. The behaviors that need your confirmation are in BOARD-D3.
 | Version | Date | Change | Approved by |
 |---|---|---|---|
 | 1 | 2026-12-04 | Created from ROOT-D60 to ROOT-D78 and the BOARD-M1 milestone | — |
+| 1 | 2026-12-04 | Approved. BOARD-D1 to BOARD-D5 answered by delegation ("You decide"). | user, "approve" |

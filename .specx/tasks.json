@@ -500,7 +500,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [],
       "files": [
         "plugins/specx/scripts/specx.py",
@@ -510,8 +510,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T2",
@@ -519,7 +524,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T1"
       ],
@@ -530,8 +535,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T3",
@@ -539,7 +549,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T2"
       ],
@@ -550,8 +560,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T4",
@@ -559,7 +574,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T3"
       ],
@@ -579,8 +594,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:41Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:41Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T5",
@@ -588,7 +608,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T2",
         "BOARD-T4"
@@ -603,8 +623,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T6",
@@ -612,7 +637,7 @@
       "type": "chore",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T5"
       ],
@@ -624,8 +649,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T7",
@@ -633,7 +663,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T6"
       ],
@@ -645,8 +675,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     },
     {
       "id": "BOARD-T8",
@@ -654,7 +689,7 @@
       "type": "chore",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "draft",
+      "status": "todo",
       "depends_on": [
         "BOARD-T7"
       ],
@@ -667,8 +702,13 @@
       "agent": null,
       "branch": null,
       "pr": null,
-      "updated": null,
-      "log": []
+      "updated": "2026-12-04T10:40:42Z",
+      "log": [
+        {
+          "time": "2026-12-04T10:40:42Z",
+          "text": "spec BOARD approved by user (2026-12-04)"
+        }
+      ]
     }
   ]
 }
