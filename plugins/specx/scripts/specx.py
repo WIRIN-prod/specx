@@ -359,6 +359,12 @@ def move_task(root, task_id, priority=None, rank=None, status=None):
                 raise MoveError(409, "move_refused", "Status changes use the command line.")
             if task.get("status") != "draft" or not _spec_approved(root, task):
                 raise MoveError(409, "move_refused", "Only a draft task with an approved spec can move to To do.")
+            # BOARD-D9: keep the priority, append to the end of the To do band, renumber the draft band.
+            priority_now = task.get("priority", "medium")
+            drafts = [t for t in _band(tasks, "draft", priority_now) if t is not task]
+            for i, t in enumerate(drafts, 1):
+                t["rank"] = i
+            task["rank"] = len(_band(tasks, "todo", priority_now)) + 1
             task["status"] = "todo"
         else:
             # Renumber the source band without the task, then insert the task at its position.

@@ -336,8 +336,21 @@ class MoveTest(unittest.TestCase):
         self.assertEqual(saved["status"], "todo")
         stored = read_tasks(root)[0]
         self.assertEqual(stored["status"], "todo")
-        self.assertEqual([e["text"] for e in stored["log"]], ["status: draft -> todo"])
+        self.assertEqual([e["text"] for e in stored["log"]], ["status: draft -> todo", "rank: none -> 1"])
         self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "tasks.js")))
+
+    def test_queue_move_appends_to_the_todo_band_and_renumbers_drafts(self):
+        root = self.project([dict(task("AUTH-T1", "todo"), rank=1),
+                             dict(task("AUTH-T2", "draft"), rank=1),
+                             dict(task("AUTH-T3", "draft"), rank=2, priority="high"),
+                             dict(task("AUTH-T4", "draft"), rank=3)])
+        approve_spec(root)
+        specx.move_task(root, "AUTH-T2", status="todo")
+        stored = {t["id"]: t for t in read_tasks(root)}
+        self.assertEqual((stored["AUTH-T2"]["status"], stored["AUTH-T2"].get("priority", "medium"), stored["AUTH-T2"]["rank"]),
+                         ("todo", "medium", 2))
+        self.assertEqual(stored["AUTH-T4"]["rank"], 1)
+        self.assertEqual(stored["AUTH-T3"]["rank"], 2)  # the high draft band is not renumbered
 
     def test_queue_move_is_refused_without_an_approved_spec(self):
         root = self.project([task("AUTH-T1", "draft")])
