@@ -11,7 +11,7 @@ SpecX plans and builds software with AI agents. The user decides. The agent exec
 
 | Skill | Purpose |
 |---|---|
-| `/specx:init` | Create `.specx`, save the models and the commit choice, open the board. |
+| `/specx:init` | Create `.specx`, save the models and the commit choice, record the phase roadmap, open the board. |
 | `/specx:plan` | Write one feature spec, with its tasks, for the user to approve. |
 | `/specx:execute` | Build every approved task in parallel waves. Stop when all are built. |
 | `/specx:review` | Check each finished task and each milestone, with tests and security checks. |
@@ -59,4 +59,4 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . <command>
 
 ## Standards
 
-The planning, execution, testing, and security standards are in each skill's `references/` folder. Read the one for the skill you run.
+Each skill file holds its whole method. Read the skill you run. It needs no other file for its method.
