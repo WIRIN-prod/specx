@@ -15,7 +15,7 @@ PLUGIN = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import specx  # noqa: E402
 
-SKILLS = ("specx", "init", "plan", "execute", "review")
+SKILLS = ("specx", "init", "plan", "execute", "review", "board")
 
 
 def read_text(path):
@@ -220,20 +220,27 @@ class SkillTest(unittest.TestCase):
             text = self.read(f"skills/{name}/SKILL.md")
             self.assertIn('"${CLAUDE_PLUGIN_ROOT}/scripts/specx.py"', text, name)
 
-    def test_references_exist_and_cite_sources(self):
-        refs = {
-            "plan/references/planning-standards.md": "https://www.anthropic.com/engineering/",
-            "execute/references/execution-standards.md": "https://genai.owasp.org/",
-            "review/references/testing-standards.md": "https://playwright.dev/docs/best-practices",
-            "review/references/security-standards.md": "https://owasp.org/ASVS/",
+    def test_method_sources_are_in_each_skill_file(self):
+        sources = {
+            "plan": "https://www.anthropic.com/engineering/",
+            "execute": "https://genai.owasp.org/",
+            "review": "https://playwright.dev/docs/best-practices",
         }
-        for rel, source in refs.items():
-            self.assertIn(source, self.read(os.path.join("skills", rel)), rel)
-        self.assertIn("MIT License", self.read("skills/execute/references/coding-guide.md"))
+        for name, source in sources.items():
+            self.assertIn(source, self.read(f"skills/{name}/SKILL.md"), name)
+        self.assertIn("ASVS", self.read("skills/review/SKILL.md"))
+        self.assertIn("MIT License", self.read("skills/execute/SKILL.md"))
+
+    def test_no_skill_points_to_a_reference_file(self):
+        for name in SKILLS:
+            text = self.read(f"skills/{name}/SKILL.md")
+            self.assertNotIn("references/", text, name)
+            self.assertFalse(os.path.exists(os.path.join(PLUGIN, "skills", name, "references")), name)
 
     def test_procedural_sentences_are_short(self):
         for name in SKILLS:
-            for line in self.read(f"skills/{name}/SKILL.md").splitlines():
+            steps = self.read(f"skills/{name}/SKILL.md").split("\n---\n")[0]
+            for line in steps.splitlines():
                 if re.match(r"^\s*(\d+\.|-)\s", line) and "```" not in line:
                     text = re.sub(r"`[^`]*`", "", re.sub(r"^\s*(\d+\.|-)\s+", "", line))
                     self.assertLessEqual(len(text.split()), 40, f"{name}: {line}")
@@ -247,49 +254,36 @@ class SkillTest(unittest.TestCase):
         self.assertIn("Execute opens pull requests but never merges them.", rules)
 
 class StandardsTest(unittest.TestCase):
-    METHOD_FILES = [
-        "skills/plan/references/planning-standards.md",
-        "skills/execute/references/execution-standards.md",
-        "skills/review/references/code-review.md",
-        "skills/review/references/testing-standards.md",
-        "skills/review/references/security-standards.md",
-    ]
+    PLAN = "skills/plan/SKILL.md"
+    EXECUTE = "skills/execute/SKILL.md"
+    REVIEW = "skills/review/SKILL.md"
 
     def read(self, rel):
         with open(os.path.join(PLUGIN, rel), encoding="utf-8") as f:
             return f.read()
 
     def test_each_method_has_sources_and_a_status_for_each(self):
-        for rel in self.METHOD_FILES:
+        for rel in (self.PLAN, self.EXECUTE, self.REVIEW):
             text = self.read(rel)
-            self.assertIn("## Sources", text, rel)
+            self.assertIn("### Sources", text, rel)
             self.assertTrue("Confirmed" in text or "Not checked" in text or "NOT confirmed" in text, rel)
 
     def test_each_method_names_the_rules_it_enforces(self):
-        self.assertIn("## 4. Write requirements that a test can prove", self.read(self.METHOD_FILES[0]))
-        self.assertIn("## Part B. The orchestrator", self.read(self.METHOD_FILES[1]))
-        self.assertIn("### A3. Choose the test method", self.read(self.METHOD_FILES[1]))
-        self.assertIn("### 2.4 Tests", self.read(self.METHOD_FILES[2]))
-        self.assertIn("### 4.2 Choose locators in this order", self.read(self.METHOD_FILES[3]))
-        self.assertIn("### A01 Broken Access Control", self.read(self.METHOD_FILES[4]))
+        self.assertIn("### 4. Write requirements that a test can prove", self.read(self.PLAN))
+        self.assertIn("## Part B. The orchestrator", self.read(self.EXECUTE))
+        self.assertIn("### A3. Choose the test method", self.read(self.EXECUTE))
+        self.assertIn("### 2.4 Tests", self.read(self.REVIEW))
+        self.assertIn("#### 4.2 Choose locators in this order", self.read(self.REVIEW))
+        self.assertIn("### A01 Broken Access Control", self.read(self.REVIEW))
 
     def test_llm_numbering_is_the_2026_edition(self):
-        for rel in ("skills/review/references/security-standards.md", "skills/execute/references/execution-standards.md"):
-            text = self.read(rel)
-            self.assertNotIn("LLM06:2026", text, rel)
-        self.assertIn("LLM03:2026 Excessive Agency", self.read(self.METHOD_FILES[4]))
-        self.assertNotIn("LLM06:2025 Excessive", self.read(self.METHOD_FILES[1]))
-
-    def test_every_reference_a_skill_names_exists(self):
-        for name in SKILLS:
-            text = self.read(f"skills/{name}/SKILL.md")
-            for ref in re.findall(r"references/([a-z-]+\.md)", text):
-                own = os.path.join(PLUGIN, "skills", name, "references", ref)
-                shared = [os.path.join(PLUGIN, "skills", other, "references", ref) for other in SKILLS]
-                self.assertTrue(os.path.isfile(own) or any(os.path.isfile(x) for x in shared), f"{name}: {ref}")
+        for rel in (self.REVIEW, self.EXECUTE):
+            self.assertNotIn("LLM06:2026", self.read(rel), rel)
+        self.assertIn("LLM03:2026 Excessive Agency", self.read(self.REVIEW))
+        self.assertNotIn("LLM06:2025 Excessive", self.read(self.EXECUTE))
 
     def test_unconfirmed_standards_are_not_quoted_as_fact(self):
-        text = self.read("skills/review/references/security-standards.md")
+        text = self.read(self.REVIEW)
         self.assertIn("NOT confirmed in this release", text)
         self.assertIn("Cite a practice only by its group", text)
 
