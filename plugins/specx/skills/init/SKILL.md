@@ -41,11 +41,11 @@ Init sets up the project. It creates the `.specx` folder, saves the project choi
     - On approval, set each phase status to `approved`. Bump the version of `.specx/spec.md`. Add a row to its change log with the date and the user's words.
 12. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . validate`.
 13. Update `.specx/STATUS.md` with the roadmap and whether it is approved.
-14. Show the saved settings and the roadmap status. Show the board page `.specx/board.html`, created by the scaffold. Tell the user to open it in Chrome or Edge on the machine that holds the `.specx` folder, and choose the `.specx` folder.
+14. Show the saved settings and the roadmap status. Show the board page `.specx/board/board.html`, created by the scaffold. Tell the user to open it in Chrome or Edge on the machine that holds the `.specx` folder, and choose the `.specx` folder.
 
 ## Rules for init
 
-- Init writes only `.specx/settings.json`, `.specx/board.html` (a copy made by the scaffold), the managed `.gitignore` block, the phase table in `.specx/spec.md`, and `.specx/STATUS.md`. It edits no other file.
+- Init writes only `.specx/settings.json`, `.specx/board/board.html` (a copy made by the scaffold), the managed `.gitignore` block, the phase table in `.specx/spec.md`, and `.specx/STATUS.md`. It edits no other file.
 - Init never answers a planning decision for the user.
 - Init never sets a phase to `approved` without the user's approval of that roadmap.
 - Init never writes a feature spec. Plan writes the spec for one phase.

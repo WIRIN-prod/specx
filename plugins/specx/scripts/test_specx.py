@@ -198,7 +198,7 @@ class CliTest(unittest.TestCase):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
         run(root, "scaffold")
-        copied = read_text(os.path.join(root, ".specx", "board.html"))
+        copied = read_text(os.path.join(root, ".specx", "board", "board.html"))
         self.assertEqual(copied, read_text(os.path.join(PLUGIN, "board", "board.html")))
         self.assertTrue(os.path.exists(os.path.join(root, ".specx", "tasks.json")))
 

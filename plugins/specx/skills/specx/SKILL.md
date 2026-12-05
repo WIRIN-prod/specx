@@ -28,7 +28,7 @@ SpecX keeps its record in `.specx/` at the project root. `/specx:init` asks whet
   RULES.md          the rules every skill follows
   spec.md           root spec: product and project-wide decisions
   tasks.json        every task; the board page reads and writes it
-  board.html        the board page, a copy made by the scaffold; open it in Chrome or Edge
+  board/board.html  the board page, a copy made by the scaffold; open it in Chrome or Edge
   STATUS.md         where the project stands
   auth/spec.md      one feature folder, one spec.md
   worktrees/        one git worktree per open task (never committed)
