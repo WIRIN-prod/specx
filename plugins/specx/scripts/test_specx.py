@@ -155,35 +155,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(data["ready"], ["AUTH-T2", "AUTH-T5"])
         self.assertEqual(data["waiting"], ["AUTH-T3", "AUTH-T4"])
 
-    def test_task_set_updates_logs_and_renders_board(self):
-        root = make_project([task("AUTH-T1", "todo")])
-        code, out, err = run(root, "task", "set", "AUTH-T1", "--status", "in-progress", "--agent", "exec-1",
-                             "--branch", "specx/AUTH-T1", "--note", "started")
-        self.assertEqual(code, 0, err)
-        saved = read_tasks(root)[0]
-        self.assertEqual(saved["status"], "in-progress")
-        self.assertEqual(saved["agent"], "exec-1")
-        self.assertEqual(saved["log"][-1]["text"], "started")
-        self.assertTrue(saved["updated"].endswith("Z"))
-        html = read_text(os.path.join(root, ".specx", "board", "index.html"))
-        self.assertIn('"agent": "exec-1"', html)
-
-    def test_task_set_rejects_bad_status_and_unknown_task(self):
-        root = make_project([task("AUTH-T1", "todo")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--status", "merged")
-        self.assertEqual(code, 1)
-        self.assertIn("status must be one of", err)
-        code, _, err = run(root, "task", "set", "AUTH-T7", "--status", "done")
-        self.assertEqual(code, 1)
-        self.assertIn("AUTH-T7 is not in tasks.json", err)
-
-    def test_task_set_refuses_a_change_that_breaks_validation(self):
-        root = make_project([task("AUTH-T1", "todo"), task("AUTH-T2", "draft", ["AUTH-T1"])])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--status", "bogus-but-valid-check")
-        self.assertEqual(code, 1)
-        before = read_tasks(root)[0]
-        self.assertEqual(before["status"], "todo")
-
     def test_validate_reports_priority_rank_and_duplicate_defects(self):
         # BOARD-AC11: one unknown priority, one invalid rank, one duplicate rank.
         bad_priority = dict(task("AUTH-T1"), priority="critical")
@@ -217,51 +188,50 @@ class CliTest(unittest.TestCase):
         self.assertIn("AUTH-T1 has an unknown status.", err)
         self.assertIn("AUTH-T2 has an unknown priority.", err)
 
-    def test_task_set_stores_priority_and_rank(self):
-        root = make_project([task("AUTH-T1")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "high", "--rank", "2")
-        self.assertEqual(code, 0, err)
-        saved = read_tasks(root)[0]
-        self.assertEqual(saved["priority"], "high")
-        self.assertEqual(saved["rank"], 2)
+    def test_task_command_is_gone(self):
+        root = make_project([task("AUTH-T1", "todo")])
+        with self.assertRaises(SystemExit):
+            run(root, "task", "set", "AUTH-T1", "--status", "done")
+        self.assertEqual(read_tasks(root)[0]["status"], "todo")
 
-    def test_task_set_rejects_bad_priority_and_rank(self):
-        root = make_project([task("AUTH-T1")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "critical")
-        self.assertEqual(code, 1)
-        self.assertIn("priority must be one of: urgent, high, medium, low.", err)
-        for bad in ("0", "-1", "1.5", "x", ""):
-            code, _, err = run(root, "task", "set", "AUTH-T1", "--rank", bad)
-            self.assertEqual(code, 1, bad)
-            self.assertIn("rank must be a whole number from 1.", err)
-        self.assertNotIn("rank", read_tasks(root)[0])
-
-    def test_task_set_refuses_a_duplicate_rank(self):
-        root = make_project([dict(task("AUTH-T1"), rank=1), task("AUTH-T2")])
-        code, _, err = run(root, "task", "set", "AUTH-T2", "--rank", "1")
-        self.assertEqual(code, 1)
-        self.assertEqual(err.splitlines(), ["AUTH-T1 and AUTH-T2 have the same rank in todo/medium."])
-        self.assertNotIn("rank", read_tasks(root)[1])
-
-    def test_render_copies_the_board_page(self):
+    def test_render_command_is_gone(self):
         root = make_project([task("AUTH-T1", "done", files=[])])
-        code, out, _ = run(root, "render")
-        self.assertEqual(code, 0)
-        html = read_text(os.path.join(root, ".specx", "board", "index.html"))
-        self.assertIn("<title>SpecX board</title>", html)
-        self.assertIn('id="specx-data"', html)
-        self.assertNotIn("__SPECX_", html)
-        self.assertFalse(os.path.exists(os.path.join(root, ".specx", "board", "tasks.json")))
+        with self.assertRaises(SystemExit):
+            run(root, "render")
+        self.assertFalse(os.path.exists(os.path.join(root, ".specx", "board")))
 
 
 class BoardPageTest(unittest.TestCase):
-    def test_task_text_cannot_end_the_data_script(self):  # BOARD-R30 in the file page
-        root = make_project([dict(task("AUTH-T1", "todo"), title="</script><img src=x onerror=alert(1)>")])
-        code, _, _ = run(root, "render")
-        self.assertEqual(code, 0)
-        html = read_text(os.path.join(root, ".specx", "board", "index.html"))
-        self.assertNotIn("</script><img", html)
-        self.assertIn("\\u003c/script>", html)
+    # The board is one HTML file. It has no server and makes no network requests.
+    PAGE = os.path.join(PLUGIN, "board", "board.html")
+
+    def page(self):
+        with open(self.PAGE, encoding="utf-8") as f:
+            return f.read()
+
+    def test_page_reads_and_writes_tasks_json_through_the_folder_handle(self):
+        html = self.page()
+        self.assertIn("<title>SpecX board</title>", html)
+        self.assertIn("showDirectoryPicker", html)
+        self.assertIn('getFileHandle("tasks.json")', html)
+        self.assertIn("createWritable", html)
+        self.assertIn("REFRESH_MS = 2000", html)
+
+    def test_page_makes_no_network_requests(self):
+        html = self.page()
+        for token in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "<script src", "<link "):
+            self.assertNotIn(token, html)
+
+    def test_page_needs_no_package_and_loads_no_outside_file(self):
+        html = self.page()
+        for token in ("<script src", "<link ", "@import", 'src="http', 'href="http', "src='http", "href='http"):
+            self.assertNotIn(token, html)
+        self.assertNotIn("<script type=\"module\"", html)
+
+    def test_page_keeps_the_board_rules(self):
+        html = self.page()
+        self.assertIn("Only a draft task with an approved spec can move to To do.", html)
+        self.assertIn("Done and cancelled tasks do not move.", html)
 
 
 class SkillTest(unittest.TestCase):

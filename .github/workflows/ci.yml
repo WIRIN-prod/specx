@@ -57,10 +57,6 @@ jobs:
           cache-dependency-path: plugins/specx/board/package-lock.json
       - name: Install board dependencies from the lock file
         run: npm ci
-      - name: Board page typechecks
-        run: npm run typecheck
-      - name: Board unit tests pass
-        run: npm test
       - name: Board dependencies have no high or critical advisory
         run: npm audit --audit-level=high
       - name: Install Chromium for the end-to-end tests

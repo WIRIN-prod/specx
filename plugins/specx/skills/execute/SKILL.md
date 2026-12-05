@@ -18,24 +18,24 @@ Read the Execution method section at the end of this file before you start. Its 
 4. Ask the user for the delivery branch once, if it is not known. It is the base of tasks with no dependency.
 5. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . wave`. Read the `ready` list.
    - If `ready` is empty and no task is `in-progress`, go to step 12.
-6. For each ready task, mark it in progress: `task set <ID> --status in-progress --agent <name> --branch specx/<ID>`.
+6. For each ready task, edit its entry in `.specx/tasks.json` directly: set `status` to `in-progress`, `agent` to `<name>`, and `branch` to `specx/<ID>`.
 7. For each ready task, create its worktree (Execution method, Part B, step 4).
    - Base: the delivery branch when the task has no dependency. The branch `specx/<dependency-ID>` when it has one dependency.
-   - If the task has two or more dependencies, run `task set <ID> --status blocked --note "two dependencies"`, and skip it.
+   - If the task has two or more dependencies, set its `status` to `blocked`, add a `log` entry "two dependencies", and skip it.
    - Run `git worktree add .specx/worktrees/<ID> -b specx/<ID> <base>` from the project root.
    - Run `git check-ignore -q .specx/worktrees`. If it exits with status 1, add `.specx/worktrees/` to `.git/info/exclude`. Do not edit the tracked `.gitignore`.
    - Run `git -C .specx/worktrees/<ID> rev-parse --absolute-git-dir`. Write the task's **Files** list, one path per line, to `specx-scope` in that directory.
 8. Start one executor subagent for each ready task in one message, so they run in parallel. Use the Part C prompt, the coding guide, the task steps, and the worktree as the working directory.
-9. When an executor reports, check its changes. Run `git status --porcelain --untracked-files=all` in its worktree. If a changed path is outside **Files**, run `task set <ID> --status blocked --note "<path> is outside Files"`.
+9. When an executor reports, check its changes. Run `git status --porcelain --untracked-files=all` in its worktree. If a changed path is outside **Files**, set its `status` to `blocked`, and add a `log` entry "<path> is outside Files".
 10. Run each verification command yourself. Record the output and exit code. On a failure, send the output to the executor once and run this step again. On a second failure, mark the task `blocked` and do not commit.
 11. Commit only the **Files** paths, with the first line of Part A7. Set the task to `in-review`.
-    - Record each assumption with `task set <ID> --note "assumption: ..."`.
+    - Record each assumption as a `log` entry with the text "assumption: ...".
     - Run the independent review from `/specx:review` on the task. On FAIL, return to step 8 once. On a second FAIL, mark the task `blocked`.
-    - Push the branch. Open the pull request with the Part D template: `gh pr create --base <base> --head specx/<ID>`. Store its URL with `task set <ID> --pr <url>`. Do not merge it.
+    - Push the branch. Open the pull request with the Part D template: `gh pr create --base <base> --head specx/<ID>`. Store its URL in the task's `pr` field. Do not merge it.
 12. Run `wave` again. Repeat steps 5 to 11 until no task is `todo`.
 13. Run the milestone review from `/specx:review` for each milestone whose tasks are all `in-review`.
 14. Write the final report and show it to the user, then stop. The report lists: pull requests awaiting approval, blocked tasks with reasons, assumptions, open decisions, milestone review results, and checks not run.
-15. When the user says a pull request is merged, run `task set <ID> --status done`. Then run `git worktree remove .specx/worktrees/<ID>`. Do not add `--force`.
+15. When the user says a pull request is merged, set the task's `status` to `done`. Then run `git worktree remove .specx/worktrees/<ID>`. Do not add `--force`.
 
 ## Rules for execute
 
@@ -164,7 +164,7 @@ The orchestrator uses `specx.py` for every state change. It does not decide the 
 8. Run each verification command yourself. Compare its exit code with the expected result. Do not rely on the executor's summary.
 9. Commit state is `in-review`. Run the independent review (see `/specx:review`).
 10. On a FAIL, send the report to the executor once. On a second FAIL or a BLOCKED, mark the task `blocked` with the reason.
-11. Push the branch and open a pull request with the template in Part D. Store the URL with `task set --pr`. Never merge it.
+11. Push the branch and open a pull request with the template in Part D. Store the URL in the task's `pr` field. Never merge it.
 12. Run `wave` again and repeat until no task is `todo`.
 
 #### B1. Stop rules

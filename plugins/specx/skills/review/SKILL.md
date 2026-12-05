@@ -28,7 +28,7 @@ Review checks finished work. It never changes code, pushes, or merges. Its metho
 11. Give each test case a result from its exit code only. PASS needs the expected exit code. Any other code is FAIL. A test that cannot run is BLOCKED with its reason.
 12. Set the result. PASS needs no open `blocker` or `major` finding and no FAIL or BLOCKED test case.
 13. Write the report with the task template in `.specx/_reviews/<YYYY-MM-DD>-<ID>.md`, in ASD-STE100.
-14. Run `task set <ID> --note "review: <PASS|FAIL|BLOCKED> <report path>"`.
+14. Add a `log` entry to the task in `.specx/tasks.json` with the text "review: <PASS|FAIL|BLOCKED> <report path>".
     - PASS: the task may open its pull request.
     - FAIL or BLOCKED: return the result to `/specx:execute`.
 

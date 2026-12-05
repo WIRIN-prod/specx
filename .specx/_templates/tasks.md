@@ -16,4 +16,4 @@ Each entry in `tasks.json` has these fields.
 | `branch` | Git branch of the task, or `null`. |
 | `pr` | Pull request URL, or `null`. |
 | `updated` | UTC time of the last change. Set by `specx.py`. |
-| `log` | Dated entries written by `specx.py task set --note`. |
+| `log` | Dated entries. Each entry has `time` and `text`. |

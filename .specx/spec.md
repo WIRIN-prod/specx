@@ -2,7 +2,7 @@
 id: ROOT
 title: SpecX
 status: approved
-version: 16
+version: 17
 parent: none
 depends_on: []
 ---
@@ -671,7 +671,7 @@ None.
 - **Options:**
   1. A local server, started by the board command, bound to localhost only. Each drag saves to `tasks.json` at once.
   2. A save file. The browser keeps the new order, and a command writes it into `tasks.json`.
-  3. Read-only. Priority is set with `specx.py task set --priority`.
+  3. Read-only. Priority is set by editing `.specx/tasks.json` directly.
 - **Answer:** "Local server" (user, 2026-12-04). Selected: option 1.
 - **Affects:** the board phase (to be planned). Port, origin checks, and security checks are open for planning.
 
@@ -690,7 +690,7 @@ None.
 - **Status:** answered (2026-12-04)
 - **Question:** Where may a card be dragged on the board?
 - **Options:**
-  1. Inside its own lane only. A drag reorders or sets priority. Status changes stay with `specx.py task set`.
+  1. Inside its own lane only. A drag reorders or sets priority. Status changes stay with the LLM, which edits `.specx/tasks.json` directly.
   2. Between lanes, including To do. A drag can change status.
 - **Answer:** "Inside a lane only" (user, 2026-12-04). Selected: option 1, with the one exception in ROOT-D64.
 - **Affects:** the board phase (to be planned).
@@ -700,7 +700,7 @@ None.
 - **Status:** answered (2026-12-04)
 - **Question:** Dragging a card into To do should queue it, so an agent picks it up. Which cards may be dragged there?
 - **Options:**
-  1. Draft cards whose spec is approved. The board runs `specx.py task set --status todo` for that card.
+  1. Draft cards whose spec is approved. The board sets the status to `todo` for that card in `.specx/tasks.json`.
   2. Draft cards from any spec. This would queue work before its spec is approved.
   3. No drag into To do. Queuing stays with `/specx:execute` and the CLI.
 - **Answer:** "I meant to move them on board so agent picks it up" (user, 2026-12-04), then "Draft cards whose spec is approved" (user, 2026-12-04). Selected: option 1.
@@ -783,7 +783,7 @@ None.
 - **Status:** answered (2026-12-04)
 - **Question:** Which runtime should the board's local server use?
 - **Options:**
-  1. Python standard library, in `specx.py`. No new runtime. It calls the same locked, validated code as `task set`.
+  1. Python standard library, in `specx.py`. No new runtime. It validates `.specx/tasks.json` the same way as `validate`. Superseded by BOARD-D14: the board has no server.
   2. TypeScript on Node. A second runtime. The server and the page share types.
 - **Answer:** "Python standard library, in specx.py (Recommended)" (user, 2026-12-04). Selected: option 1.
 - **Affects:** BOARD (task-board spec, to be written)
@@ -1615,5 +1615,6 @@ Review plan step 4. It names the fallback.
 | 14 | 2026-11-18 | Fixes from the ROOT-T5 findings: decisions ROOT-D35 to D42, tasks ROOT-T9 to T20 | user, "yes" |
 | 15 | 2026-12-02 | Task worktrees move to `.specx/<task-id>` and are removed when complete (ROOT-D59, ROOT-T21) | user, "the specx folder should be created in the same codebase folder" |
 | 16 | 2026-12-04 | Board phase BOARD added to the Milestones table, with ROOT-D60 to ROOT-D64 | user, "approved" |
+| 17 | 2026-12-06 | Stale references to `specx.py task set` rewritten to direct edits of `.specx/tasks.json` (BOARD-D15, BOARD-D16). Answers unchanged. | user, "yes rewrite the root spec" |
 
 - 2026-10-29: implemented Explore and synchronized the four-command docs; redaction/read-only review and structural validations passed, including manifest JSON, skill inventory/frontmatter, synchronized rules, docs, and spec/task consistency. No project test suite was run.
