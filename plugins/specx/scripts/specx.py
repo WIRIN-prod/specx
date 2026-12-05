@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SpecX command line tool. Standard library only; POSIX (uses fcntl for the task lock).
+"""SpecX command line tool. Standard library only.
 
 Commands:
   settings   check and print .specx/settings.json
@@ -7,16 +7,13 @@ Commands:
   gitignore  write the managed .gitignore block for the commit choice
   validate   check tasks.json against the specs and the dependency graph
   wave       print the tasks that can be built now, as JSON
-  task set   update one task, validate, and log the change
 """
 import argparse
-import fcntl
 import json
 import os
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
 
 PLUGIN = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATUSES = ("draft", "todo", "in-progress", "blocked", "in-review", "done", "cancelled")
@@ -29,10 +26,6 @@ ROLES = ("planner", "executor", "verifier")
 LEVELS = ("minimal", "balanced", "full")
 class SpecxError(Exception):
     """A check failed. The message is shown to the user."""
-
-
-def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def specx_dir(root):
@@ -127,15 +120,6 @@ def read_tasks(root):
     if not isinstance(data, dict) or not isinstance(data.get("tasks"), list):
         raise SpecxError("tasks.json must be an object with a tasks list.")
     return data
-
-
-def write_json_atomic(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    os.replace(tmp, path)
 
 
 def problems(root, data):
@@ -250,47 +234,6 @@ def cmd_wave(args):
     print(json.dumps({"ready": ready, "waiting": waiting}, indent=2))
 
 
-def cmd_task_set(args):
-    if args.status is not None and args.status not in STATUSES:
-        raise SpecxError(f"status must be one of: {', '.join(STATUSES)}.")
-    if args.priority is not None and args.priority not in PRIORITIES:
-        raise SpecxError(f"priority must be one of: {', '.join(PRIORITIES)}.")
-    if args.rank is not None and not (re.fullmatch(r"[0-9]+", args.rank) and int(args.rank) >= 1):
-        raise SpecxError("rank must be a whole number from 1.")
-    os.makedirs(specx_dir(args.root), exist_ok=True)
-    lock_path = os.path.join(specx_dir(args.root), ".tasks.lock")
-    with open(lock_path, "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        data = read_tasks(args.root)
-        task = next((t for t in data["tasks"] if t.get("id") == args.id), None)
-        if task is None:
-            raise SpecxError(f"{args.id} is not in tasks.json.")
-        changes = {}
-        if args.status is not None:
-            changes["status"] = args.status
-        if args.priority is not None:
-            changes["priority"] = args.priority
-        if args.rank is not None:
-            changes["rank"] = int(args.rank)
-        for key in ("agent", "branch", "pr", "note"):
-            value = getattr(args, key)
-            if value is not None:
-                changes["log" if key == "note" else key] = value
-        if not changes:
-            raise SpecxError("Nothing to change. Pass --status, --agent, --branch, --pr, or --note.")
-        for key, value in changes.items():
-            if key == "log":
-                task.setdefault("log", []).append({"time": now(), "text": value})
-            else:
-                task[key] = value
-        task["updated"] = now()
-        found = problems(args.root, data)
-        if found:
-            raise SpecxError("\n".join(found))
-        write_json_atomic(os.path.join(specx_dir(args.root), "tasks.json"), data)
-    print(json.dumps(task, indent=2, ensure_ascii=False))
-
-
 def build_parser():
     p = argparse.ArgumentParser(prog="specx.py", description="SpecX command line tool.")
     p.add_argument("--root", default=".", help="project root (default: current folder)")
@@ -302,18 +245,6 @@ def build_parser():
     g.set_defaults(func=cmd_gitignore)
     sub.add_parser("validate").set_defaults(func=cmd_validate)
     sub.add_parser("wave").set_defaults(func=cmd_wave)
-    t = sub.add_parser("task")
-    ts = t.add_subparsers(dest="task_command", required=True)
-    s = ts.add_parser("set")
-    s.add_argument("id")
-    s.add_argument("--status")
-    s.add_argument("--priority")
-    s.add_argument("--rank")
-    s.add_argument("--agent")
-    s.add_argument("--branch")
-    s.add_argument("--pr")
-    s.add_argument("--note")
-    s.set_defaults(func=cmd_task_set)
     return p
 
 

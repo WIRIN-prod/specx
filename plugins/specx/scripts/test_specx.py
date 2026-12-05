@@ -155,33 +155,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(data["ready"], ["AUTH-T2", "AUTH-T5"])
         self.assertEqual(data["waiting"], ["AUTH-T3", "AUTH-T4"])
 
-    def test_task_set_updates_and_logs_the_task(self):
-        root = make_project([task("AUTH-T1", "todo")])
-        code, out, err = run(root, "task", "set", "AUTH-T1", "--status", "in-progress", "--agent", "exec-1",
-                             "--branch", "specx/AUTH-T1", "--note", "started")
-        self.assertEqual(code, 0, err)
-        saved = read_tasks(root)[0]
-        self.assertEqual(saved["status"], "in-progress")
-        self.assertEqual(saved["agent"], "exec-1")
-        self.assertEqual(saved["log"][-1]["text"], "started")
-        self.assertTrue(saved["updated"].endswith("Z"))
-
-    def test_task_set_rejects_bad_status_and_unknown_task(self):
-        root = make_project([task("AUTH-T1", "todo")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--status", "merged")
-        self.assertEqual(code, 1)
-        self.assertIn("status must be one of", err)
-        code, _, err = run(root, "task", "set", "AUTH-T7", "--status", "done")
-        self.assertEqual(code, 1)
-        self.assertIn("AUTH-T7 is not in tasks.json", err)
-
-    def test_task_set_refuses_a_change_that_breaks_validation(self):
-        root = make_project([task("AUTH-T1", "todo"), task("AUTH-T2", "draft", ["AUTH-T1"])])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--status", "bogus-but-valid-check")
-        self.assertEqual(code, 1)
-        before = read_tasks(root)[0]
-        self.assertEqual(before["status"], "todo")
-
     def test_validate_reports_priority_rank_and_duplicate_defects(self):
         # BOARD-AC11: one unknown priority, one invalid rank, one duplicate rank.
         bad_priority = dict(task("AUTH-T1"), priority="critical")
@@ -215,31 +188,11 @@ class CliTest(unittest.TestCase):
         self.assertIn("AUTH-T1 has an unknown status.", err)
         self.assertIn("AUTH-T2 has an unknown priority.", err)
 
-    def test_task_set_stores_priority_and_rank(self):
-        root = make_project([task("AUTH-T1")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "high", "--rank", "2")
-        self.assertEqual(code, 0, err)
-        saved = read_tasks(root)[0]
-        self.assertEqual(saved["priority"], "high")
-        self.assertEqual(saved["rank"], 2)
-
-    def test_task_set_rejects_bad_priority_and_rank(self):
-        root = make_project([task("AUTH-T1")])
-        code, _, err = run(root, "task", "set", "AUTH-T1", "--priority", "critical")
-        self.assertEqual(code, 1)
-        self.assertIn("priority must be one of: urgent, high, medium, low.", err)
-        for bad in ("0", "-1", "1.5", "x", ""):
-            code, _, err = run(root, "task", "set", "AUTH-T1", "--rank", bad)
-            self.assertEqual(code, 1, bad)
-            self.assertIn("rank must be a whole number from 1.", err)
-        self.assertNotIn("rank", read_tasks(root)[0])
-
-    def test_task_set_refuses_a_duplicate_rank(self):
-        root = make_project([dict(task("AUTH-T1"), rank=1), task("AUTH-T2")])
-        code, _, err = run(root, "task", "set", "AUTH-T2", "--rank", "1")
-        self.assertEqual(code, 1)
-        self.assertEqual(err.splitlines(), ["AUTH-T1 and AUTH-T2 have the same rank in todo/medium."])
-        self.assertNotIn("rank", read_tasks(root)[1])
+    def test_task_command_is_gone(self):
+        root = make_project([task("AUTH-T1", "todo")])
+        with self.assertRaises(SystemExit):
+            run(root, "task", "set", "AUTH-T1", "--status", "done")
+        self.assertEqual(read_tasks(root)[0]["status"], "todo")
 
     def test_render_command_is_gone(self):
         root = make_project([task("AUTH-T1", "done", files=[])])

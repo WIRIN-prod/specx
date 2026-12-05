@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 7
+version: 8
 parent: ROOT
 depends_on: []
 ---
@@ -48,7 +48,7 @@ ROOT-D60 (TypeScript page), ROOT-D66 (port 8787), ROOT-D71 (origin check), ROOT-
 Observed at version 6, on branch `specx/board-html`.
 
 - The board is `plugins/specx/board/board.html`. It is one file with inline CSS and JavaScript.
-- `specx.py` has no server and no `render` command. `task set` accepts `--priority` and `--rank`.
+- `specx.py` has no server, no `render` command, and no `task set` command (BOARD-D16). `validate` checks the priority and rank fields.
 - `plugins/specx/scripts/test_specx.py` has the Python unit tests. The Playwright end-to-end tests are in `plugins/specx/board/e2e/`.
 - The TypeScript sources, the template, and the `tsc` build of version 5 were removed (BOARD-T11).
 
@@ -180,7 +180,7 @@ Withdrawn by BOARD-D14: the criteria that used `specx.py render` and the data el
 flowchart LR
   U[User] -- opens and chooses folder --> P[board.html in Chrome or Edge]
   P -- reads every 2 s, writes on move --> T[(.specx/tasks.json)]
-  A[Agent or specx.py task set] -- writes --> T
+  A[Agent edits tasks.json directly] -- writes --> T
 ```
 
 - The page is one HTML file. It holds the styles and the code.
@@ -202,9 +202,8 @@ flowchart LR
 
 ### 6.3 Interfaces
 
-**CLI.** None for the board. `specx.py` has no `render` command. `task set` accepts `--priority <urgent|high|medium|low>` and `--rank <n>`.
+**CLI.** None for the board or for updates. `specx.py` has no `render` and no `task set` command (BOARD-D16). `specx.py validate` checks `priority` and `rank`.
 
-**Errors of `task set`.** "priority must be one of: urgent, high, medium, low." and "rank must be a whole number from 1."
 
 **Browser APIs.**
 
@@ -232,7 +231,7 @@ flowchart LR
 - A `rank` that is not an integer of 1 or more is a problem.
 - Two ranked tasks with the same `status`, `priority`, and `rank` is a problem. The message names both IDs (BOARD-D7).
 - The messages are "<ID> has an unknown priority.", "<ID> has an invalid rank.", and "<ID> and <ID> have the same rank in <status>/<priority>." (BOARD-D6).
-- The `task set` message "Nothing to change" keeps its text (BOARD-D8).
+- The `task set` message "Nothing to change" keeps its text (BOARD-D8). The command is removed (BOARD-D16), so the text no longer appears.
 
 **Move rules in the page**
 
@@ -298,13 +297,13 @@ The poll interval is 2000 ms (BOARD-R18). No other setting.
 
 **Secrets.** None.
 
-**Known limit.** The browser writes the whole file. It has no lock, so the re-read check of BOARD-R21 narrows the race, but it does not remove it. The Python `task set` command uses `.tasks.lock`. The browser cannot use it.
+**Known limit.** The browser writes the whole file. It has no lock, so the re-read check of BOARD-R21 narrows the race, but it does not remove it. The Python command that used `.tasks.lock` is removed (BOARD-D16). No writer takes a lock now.
 
 ### 6.9 Testing strategy
 
 | Level | Scope | Command | Proves |
 |---|---|---|---|
-| Unit, Python | Validation, `task set` options, and the content of `board.html` | `python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'` | BOARD-R2 to BOARD-R4, BOARD-R14, BOARD-AC11 |
+| Unit, Python | Validation, the removed `task set` command, and the content of `board.html` | `python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'` | BOARD-R2 to BOARD-R4, BOARD-R14, BOARD-AC11 |
 | End-to-end | Folder choice, lanes, order, links, moves, live updates, fallback | `npm --prefix plugins/specx/board run e2e` | BOARD-AC1 to BOARD-AC14 |
 
 **Browser test method.** A real folder picker cannot run in the headless test browser. The end-to-end tests inject a mock folder handle with `addInitScript`. The mock keeps the file content in memory and stores the modified time. The tests use the same calls as the real page. The real picker is checked by hand, not by a test. Not checked: the real picker in Chrome and Edge.
@@ -448,6 +447,16 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Live updates:** "Re-read tasks.json every 2 seconds (Recommended)" (user, 2026-12-06). The page polls `tasks.json` every 2000 ms.
 - **Look:** The user asked for the look of the itsaplan board. The color, radius, and font values are in the `:root` block of `board.html`.
 - **Affects:** All of §4 to §6. Supersedes ROOT-D60, ROOT-D72, and ROOT-D73 for the board. Supersedes the TypeScript and server parts of BOARD-D10, BOARD-D11, and BOARD-D13. BOARD-D13 still applies to the absence of a server.
+
+### BOARD-D16: Remove the task set command
+
+- **Status:** answered (2026-12-06)
+- **Question:** Should `specx.py task set` be removed, now that the LLM edits `.specx/tasks.json` directly (BOARD-D15)?
+- **Options:**
+  1. Remove the command, its lock, and its tests. The LLM and the board edit the file.
+  2. Keep the command as an unused tool.
+- **Answer:** "Yes approve it" (user, 2026-12-06). Selected: option 1. The command, its lock, and its six tests are removed.
+- **Affects:** `specx.py`, `test_specx.py`, §3, §6.3, §6.8, §6.9
 
 ### BOARD-D15: Status change from the board and rule §5
 
@@ -742,4 +751,5 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |
 | 5 | 2026-12-05 | The board is one page the user opens, with no server. Moves are withdrawn. Supersedes BOARD-D10 and BOARD-D11 (BOARD-D13, BOARD-T10) | user, "I dont want a server for the board" |
 | 6 | 2026-12-06 | The board is a plain HTML page that reads and writes `tasks.json`. No server and no TypeScript build. Status is `draft` until this version is approved (BOARD-D14, BOARD-D15, BOARD-T11). | user, "lets take it back simple HTML ..."; "Write the file directly (Recommended)"; "Re-read tasks.json every 2 seconds (Recommended)" |
+| 8 | 2026-12-06 | Removed the `specx.py task set` command, its `.tasks.lock`, and its six tests (BOARD-D16). | user, "Yes approve it" |
 | 7 | 2026-12-06 | Rule §5 changed: the LLM edits `tasks.json` directly, and no Python code updates it (BOARD-D15). | user, "LLM Updates the task.json and no python code is used to update it" |
