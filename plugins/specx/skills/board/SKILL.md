@@ -9,14 +9,13 @@ Board opens the task board for this project. The page reads and writes `.specx/t
 
 ## Steps
 
-1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . validate`. Stop on any problem and show it. Run `/specx:init` first if `.specx` is missing.
-2. Open `${CLAUDE_PLUGIN_ROOT}/board/board.html` in the user's browser.
+1. Open `${CLAUDE_PLUGIN_ROOT}/board/board.html` in the user's browser. Nothing else needs to run: no Python, no Node, and no package.
    - Linux: run `xdg-open` with that path.
    - macOS: run `open` with that path.
    - If neither command exists, show the path and tell the user to open it.
-3. Tell the user to click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once. Chrome or Edge can move tasks. Other browsers show the board read only.
-4. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
-5. Tell the user that the page reads `tasks.json` every 2 seconds, and that a move in the page writes the file.
+2. Tell the user to click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once. Chrome or Edge can move tasks. Other browsers show the board read only.
+3. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
+4. Tell the user that the page reads `tasks.json` every 2 seconds, and that a move in the page writes the file.
 
 ## Rules for board
 

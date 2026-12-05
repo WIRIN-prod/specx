@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 8
+version: 9
 parent: ROOT
 depends_on: []
 ---
@@ -81,6 +81,7 @@ Observed at version 6, on branch `specx/board-html`.
 | BOARD-R23 | Functional | WHILE the user drags a card, THE SYSTEM SHALL NOT redraw the lanes. | BOARD-D14 |
 | BOARD-R24 | Functional | WHEN the user presses Alt and an arrow key on a focused card, THE SYSTEM SHALL move the card as a drop does. | BOARD-D3 |
 | BOARD-R25 | Functional | IF a task is done or cancelled, THEN THE SYSTEM SHALL NOT move it. | BOARD-D3 |
+| BOARD-R26 | Functional | THE SYSTEM SHALL open in a browser with no package, runtime, or server installed, and SHALL load no file from another address. | User, 2026-12-06: "the user can just use a browser to view it instead of requiring packages" |
 
 Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions also withdrew BOARD-R12 to BOARD-R24, BOARD-R27 to BOARD-R29, and BOARD-R33 of version 2, by BOARD-D13.
 
@@ -751,5 +752,6 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |
 | 5 | 2026-12-05 | The board is one page the user opens, with no server. Moves are withdrawn. Supersedes BOARD-D10 and BOARD-D11 (BOARD-D13, BOARD-T10) | user, "I dont want a server for the board" |
 | 6 | 2026-12-06 | The board is a plain HTML page that reads and writes `tasks.json`. No server and no TypeScript build. Status is `draft` until this version is approved (BOARD-D14, BOARD-D15, BOARD-T11). | user, "lets take it back simple HTML ..."; "Write the file directly (Recommended)"; "Re-read tasks.json every 2 seconds (Recommended)" |
+| 9 | 2026-12-06 | Requirement BOARD-R26: the board needs only a browser. `/specx:board` no longer runs Python. | user, "the user can just use a browser to view it instead of requiring packages" |
 | 8 | 2026-12-06 | Removed the `specx.py task set` command, its `.tasks.lock`, and its six tests (BOARD-D16). | user, "Yes approve it" |
 | 7 | 2026-12-06 | Rule §5 changed: the LLM edits `tasks.json` directly, and no Python code updates it (BOARD-D15). | user, "LLM Updates the task.json and no python code is used to update it" |

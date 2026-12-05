@@ -222,6 +222,12 @@ class BoardPageTest(unittest.TestCase):
         for token in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "<script src", "<link "):
             self.assertNotIn(token, html)
 
+    def test_page_needs_no_package_and_loads_no_outside_file(self):
+        html = self.page()
+        for token in ("<script src", "<link ", "@import", 'src="http', 'href="http', "src='http", "href='http"):
+            self.assertNotIn(token, html)
+        self.assertNotIn("<script type=\"module\"", html)
+
     def test_page_keeps_the_board_rules(self):
         html = self.page()
         self.assertIn("Only a draft task with an approved spec can move to To do.", html)

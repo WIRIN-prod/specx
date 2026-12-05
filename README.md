@@ -32,6 +32,10 @@ Each feature is a folder, like a Next.js App Router page. Its `spec.md` holds th
 
 ## Requirements
 
+To view and move tasks on the board, you need only a browser. Use Chrome or Edge to save. The board page is `plugins/specx/board/board.html`. It needs no packages, no Node, and no Python.
+
+To run the SpecX commands (`/specx:init`, `/specx:plan`, `/specx:execute`), you need:
+
 - Python 3, available as `python3`.
 - GitHub CLI (`gh`), installed and signed in.
 - A git remote for the project.
