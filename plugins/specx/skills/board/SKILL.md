@@ -20,6 +20,6 @@ Board opens the task board for this project. The page reads and writes `.specx/t
 
 ## Rules for board
 
-- Board never moves a task by itself. Only the user moves a card in the page. Agents use `/specx:execute` or `specx.py task set`.
+- Board never moves a task by itself. Only the user moves a card in the page. Agents use `/specx:execute`, or edit `.specx/tasks.json` directly.
 - Board opens only `board/board.html` in the plugin folder.
 - Board never starts a server.

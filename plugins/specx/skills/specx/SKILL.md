@@ -55,7 +55,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . <command>
 | `gitignore --commit yes\|no` | Write the managed `.gitignore` block. |
 | `validate` | Check `tasks.json`: IDs, specs, dependencies, cycles, files. |
 | `wave` | List the tasks that can be built now. |
-| `task set <ID> --status ... --agent ... --branch ... --pr ... --note ...` | Change one task and log it. |
+| Edit `.specx/tasks.json` | Change a task, set `updated`, and add a `log` entry. No Python runs. |
 
 ## Standards
 

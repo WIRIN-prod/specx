@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 6
+version: 7
 parent: ROOT
 depends_on: []
 ---
@@ -451,13 +451,13 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 
 ### BOARD-D15: Status change from the board and rule §5
 
-- **Status:** open
+- **Status:** answered (2026-12-06)
 - **Question:** Rule §5 of the SpecX rules says: "Change a task status only with `specx.py task set`." BOARD-D14 lets the board move a draft task to To do by writing `tasks.json`. Which rule should apply?
 - **Options:**
   1. Amend rule §5 in `plugins/specx/rules/RULES.md`, `.specx/RULES.md`, `CLAUDE.md`, and `AGENTS.md`. The board may move a draft task to To do when its spec is approved.
   2. Keep rule §5 as it is. Remove the draft-to-To-do drop from the board. A draft task moves to To do only with `task set`.
 - **Recommendation:** Option 1. BOARD-D14 asks for the board to update `tasks.json`, and the drop is the only status change it makes.
-- **Answer:** Open. The page does the drop as BOARD-R19 states, until the user answers.
+- **Answer:** "LLM Updates the task.json and no python code is used to update it" (user, 2026-12-06). Selected: a new option 3. The LLM and the board both write `.specx/tasks.json` directly. No Python code updates it. Rule §5 now says this. The `task set` command stays in `specx.py` until the user approves its removal, because its tests are approved.
 - **Affects:** BOARD-R19, rule §5
 
 ### BOARD-D13: The board is a page the user opens, with no server
@@ -742,3 +742,4 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |
 | 5 | 2026-12-05 | The board is one page the user opens, with no server. Moves are withdrawn. Supersedes BOARD-D10 and BOARD-D11 (BOARD-D13, BOARD-T10) | user, "I dont want a server for the board" |
 | 6 | 2026-12-06 | The board is a plain HTML page that reads and writes `tasks.json`. No server and no TypeScript build. Status is `draft` until this version is approved (BOARD-D14, BOARD-D15, BOARD-T11). | user, "lets take it back simple HTML ..."; "Write the file directly (Recommended)"; "Re-read tasks.json every 2 seconds (Recommended)" |
+| 7 | 2026-12-06 | Rule §5 changed: the LLM edits `tasks.json` directly, and no Python code updates it (BOARD-D15). | user, "LLM Updates the task.json and no python code is used to update it" |

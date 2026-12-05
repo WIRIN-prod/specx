@@ -42,7 +42,7 @@ Agents never choose on the user's behalf, except for implementation details. Eve
 ## 5. Always maintain the task list
 
 - Tasks are described in the **Tasks** section of the spec they implement. `.specx/tasks.json` is the single machine-readable list of every task. Its fields are listed in `.specx/_templates/tasks.md`.
-- Change a task status only with `specx.py task set`. It validates the list and logs the change.
+- Change a task by editing `.specx/tasks.json` directly. The LLM writes the file, and no Python code updates it. Set `updated` to the current UTC time, and add a `log` entry with the reason.
 - Check the list with `specx.py validate` after every change. Every referenced task, dependency, and spec must exist, and there must be no dependency cycles.
 - Keep `.specx/STATUS.md` current whenever a task, milestone, or decision changes, so the user can see what is happening, what is blocked, and which assumptions were made.
 - The board page of the SpecX plugin, `board/board.html`, reads and writes `.specx/tasks.json`. The user opens it to see which agent works on which task.

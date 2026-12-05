@@ -21,7 +21,7 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 ## Waiting on you
 
 - Approve BOARD spec version 6 in `.specx/task-board/spec.md`. Its status is `draft` until you approve it. Its decision BOARD-D14 holds your words of 2026-12-06.
-- Answer BOARD-D15 in the spec. Rule §5 says status changes go only through `specx.py task set`. The board moves a draft task to To do by writing `tasks.json`.
+- BOARD-D15 is answered (2026-12-06): the LLM edits `.specx/tasks.json` directly, and no Python code updates it. Approve the removal of `specx.py task set` if you want it gone. It has approved tests.
 - Check the folder picker by hand in Chrome or Edge. The automated tests use a mock folder, so the real picker is not tested.
 - Approve the pull request for BOARD-T11, and close PR #44 (BOARD-T10). It is superseded by BOARD-T11.
 - The specx:quick skill needs your decision on the approval rule. See the question in the chat.
