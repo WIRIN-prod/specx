@@ -9,7 +9,7 @@ sandbox.document = fakeDocument;
 test("every board text is set with textContent, and markup stays text (BOARD-R30)", () => {
   const hostile = '<img src=x onerror="alert(1)"><b>bold</b>';
   const container = new FakeNode("main") as unknown as HTMLElement;
-  board.renderBoard(container, { tasks: [{ id: "T1", title: hostile, status: "todo", pr: "javascript:alert(1)" }] }, false);
+  board.renderBoard(container, { tasks: [{ id: "T1", title: hostile, status: "todo", pr: "javascript:alert(1)" }] });
   const lane = (container as unknown as FakeNode).children[1];
   const band = lane.children.find((c) => c.dataset.priority === "medium") as FakeNode;
   const card = band.children.find((c) => c.className.startsWith("card")) as FakeNode;

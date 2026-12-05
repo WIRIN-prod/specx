@@ -1,32 +1,29 @@
-import { test, expect, type Page } from "@playwright/test";
-import { spawn, type ChildProcess } from "node:child_process";
+import { test, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
 const SPECX_CLI = path.resolve(__dirname, "../../scripts/specx.py");
-const BOARD_URL = "http://localhost:8787/";
-const SERVER_URL = "http://127.0.0.1:8787/";
 
 interface Row {
   id: string;
   status: string;
   priority?: string;
   rank?: number;
-  spec?: string;
   title?: string;
-  log?: { time: string; text: string }[];
+  updated?: string;
+  pr?: string;
 }
 
 let root = "";
-let server: ChildProcess | null = null;
 
 function task(row: Row) {
   return {
     id: row.id,
     title: row.title ?? row.id,
     type: "feature",
-    spec: row.spec ?? "auth/spec.md",
+    spec: "auth/spec.md",
     milestone: null,
     status: row.status,
     priority: row.priority ?? "medium",
@@ -35,144 +32,91 @@ function task(row: Row) {
     files: ["src/a.py"],
     agent: null,
     branch: null,
-    pr: null,
-    updated: null,
+    pr: row.pr ?? null,
+    updated: row.updated ?? null,
     log: [],
   };
 }
 
-/** Create one project folder with its tasks and specs. */
-function makeProject(rows: Row[], approved: boolean): void {
+/** Create one project folder, write its tasks, and render the board page with the CLI. */
+function makeBoard(rows: Row[]): string {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "specx-e2e-"));
   const dir = path.join(root, ".specx");
   fs.mkdirSync(path.join(dir, "auth"), { recursive: true });
-  const status = approved ? "approved" : "draft";
   fs.writeFileSync(path.join(dir, "spec.md"), "# ROOT\n");
   // Validation needs every task ID to appear in its spec.
-  const ids = rows.map((r) => r.id).join(" ");
-  fs.writeFileSync(path.join(dir, "auth", "spec.md"), `---\nid: AUTH\nstatus: ${status}\n---\n\n# AUTH\n\n${ids}\n`);
+  fs.writeFileSync(path.join(dir, "auth", "spec.md"), `---\nid: AUTH\nstatus: approved\n---\n\n${rows.map((r) => r.id).join(" ")}\n`);
   fs.writeFileSync(path.join(dir, "tasks.json"), JSON.stringify({ version: 1, tasks: rows.map(task) }, null, 2));
+  execFileSync("python3", [SPECX_CLI, "--root", root, "render"]);
+  return path.join(dir, "board", "index.html");
 }
 
-function readTask(id: string): Record<string, unknown> {
-  const data = JSON.parse(fs.readFileSync(path.join(root, ".specx", "tasks.json"), "utf8"));
-  return data.tasks.find((t: { id: string }) => t.id === id);
-}
-
-async function startServer(): Promise<void> {
-  server = spawn("python3", [SPECX_CLI, "--root", root, "board"], { stdio: "pipe" });
-  for (let i = 0; i < 50; i++) {
-    try {
-      const response = await fetch(SERVER_URL);
-      if (response.ok) return;
-    } catch {
-      // The server is not up yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error("The board server did not start.");
-}
-
-async function stopServer(): Promise<void> {
-  if (!server) return;
-  const done = new Promise((resolve) => server?.once("exit", resolve));
-  server.kill("SIGINT");
-  await done;
-  server = null;
-}
-
-async function openBoard(page: Page): Promise<void> {
-  await page.goto(BOARD_URL);
-  await expect(page.getByRole("region", { name: "To do" })).toBeVisible();
-}
-
-function card(page: Page, id: string) {
+function card(page: import("@playwright/test").Page, id: string) {
   return page.getByRole("article", { name: id, exact: true });
 }
 
-function band(page: Page, status: string, priority: string) {
-  return page.locator(`[data-status="${status}"][data-priority="${priority}"]`);
-}
-
-test.beforeEach(async () => {
+test.afterEach(() => {
+  if (root) fs.rmSync(root, { recursive: true, force: true });
   root = "";
 });
 
-test.afterEach(async () => {
-  await stopServer();
-  if (root) fs.rmSync(root, { recursive: true, force: true });
+test("BOARD-AC1: the page opens from a file and shows each task in its lane and band (BOARD-R1, BOARD-R6, BOARD-R7)", async ({ page }) => {
+  const file = makeBoard([
+    { id: "BOARD-T1", status: "todo", priority: "medium", rank: 1 },
+    { id: "BOARD-T2", status: "todo", priority: "urgent", rank: 1 },
+  ]);
+  await page.goto(`file://${file}`);
+  await expect(page.getByRole("region", { name: "To do" })).toBeVisible();
+  await expect(page.locator('[data-status="todo"][data-priority="urgent"]').getByRole("article", { name: "BOARD-T2" })).toBeVisible();
+  await expect(page.locator('[data-status="todo"][data-priority="medium"]').getByRole("article", { name: "BOARD-T1" })).toBeVisible();
 });
 
-test("BOARD-AC1: a drag into another band sets the priority and rank (BOARD-R10, BOARD-R11, BOARD-R27)", async ({ page }) => {
-  makeProject(
-    [
-      { id: "BOARD-T1", status: "todo", priority: "medium", rank: 1 },
-      { id: "BOARD-T2", status: "todo", priority: "medium", rank: 2 },
-    ],
-    true,
-  );
-  await startServer();
-  await openBoard(page);
-  await card(page, "BOARD-T2").dragTo(band(page, "todo", "urgent"));
-  await expect.poll(() => readTask("BOARD-T2").priority).toBe("urgent");
-  expect(readTask("BOARD-T2")).toMatchObject({ priority: "urgent", rank: 1 });
-  expect(readTask("BOARD-T1")).toMatchObject({ priority: "medium", rank: 1 });
+test("BOARD-AC2: cards in a band show in rank order (BOARD-R8)", async ({ page }) => {
+  const file = makeBoard([
+    { id: "BOARD-T2", status: "todo", priority: "medium", rank: 2 },
+    { id: "BOARD-T1", status: "todo", priority: "medium", rank: 1 },
+  ]);
+  await page.goto(`file://${file}`);
+  const band = page.locator('[data-status="todo"][data-priority="medium"]');
+  await expect(band.getByRole("article").first()).toHaveAccessibleName("BOARD-T1");
+  await expect(band.getByRole("article").last()).toHaveAccessibleName("BOARD-T2");
 });
 
-test("BOARD-AC2: a draft with an approved spec moves to To do (BOARD-R12, BOARD-R14)", async ({ page }) => {
-  makeProject([{ id: "BOARD-T3", status: "draft" }], true);
-  await startServer();
-  await openBoard(page);
-  await card(page, "BOARD-T3").dragTo(page.getByRole("region", { name: "To do" }));
-  await expect.poll(() => readTask("BOARD-T3").status).toBe("todo");
-  const log = (readTask("BOARD-T3").log as { text: string }[]).map((e) => e.text);
-  expect(log).toContain("status: draft -> todo (board)");
+test("BOARD-AC3: the done lane lists the newest update first (BOARD-R9)", async ({ page }) => {
+  const file = makeBoard([
+    { id: "BOARD-OLD", status: "done", updated: "2026-12-01T10:00:00Z" },
+    { id: "BOARD-NEW", status: "done", updated: "2026-12-03T10:00:00Z" },
+  ]);
+  await page.goto(`file://${file}`);
+  const band = page.locator('[data-status="done"][data-priority="medium"]');
+  await expect(band.getByRole("article").first()).toHaveAccessibleName("BOARD-NEW");
 });
 
-test("BOARD-AC3: a draft with a draft spec returns and shows the refusal (BOARD-R12)", async ({ page }) => {
-  makeProject([{ id: "BOARD-T4", status: "draft" }], false);
-  await startServer();
-  await openBoard(page);
-  await card(page, "BOARD-T4").dragTo(page.getByRole("region", { name: "To do" }));
-  await expect(page.getByRole("alert")).toHaveText("Only a draft task with an approved spec can move to To do.");
-  await expect(page.getByRole("region", { name: "Draft" }).getByRole("article", { name: "BOARD-T4", exact: true })).toBeVisible();
-  expect(readTask("BOARD-T4").status).toBe("draft");
+test("BOARD-AC4: cancelled tasks sit in one collapsed lane at the end (BOARD-R6)", async ({ page }) => {
+  const file = makeBoard([{ id: "BOARD-X1", status: "cancelled" }]);
+  await page.goto(`file://${file}`);
+  const lane = page.locator("details.cancelled-lane");
+  await expect(lane.locator("summary")).toHaveText("Cancelled (1)");
+  await expect(lane).toHaveJSProperty("open", false);
 });
 
-test("BOARD-AC4: a status change from the board is refused and returns the card (BOARD-R13, BOARD-R14)", async ({ page }) => {
-  makeProject([{ id: "BOARD-T5", status: "in-progress" }], true);
-  await startServer();
-  await openBoard(page);
-  await card(page, "BOARD-T5").dragTo(page.getByRole("region", { name: "Draft" }));
-  await expect(page.getByRole("alert")).toHaveText("Status changes use the command line.");
-  await expect(page.getByRole("region", { name: "In progress" }).getByRole("article", { name: "BOARD-T5", exact: true })).toBeVisible();
-  expect(readTask("BOARD-T5").status).toBe("in-progress");
+test("BOARD-AC5: a PR value that is not a web link shows as text (BOARD-R31)", async ({ page }) => {
+  const file = makeBoard([
+    { id: "BOARD-P1", status: "in-review", pr: "https://github.com/WIRIN-prod/specx/pull/1" },
+    { id: "BOARD-P2", status: "in-review", pr: "javascript:alert(1)" },
+  ]);
+  await page.goto(`file://${file}`);
+  await expect(card(page, "BOARD-P1").getByRole("link", { name: "Pull request" })).toHaveAttribute("href", "https://github.com/WIRIN-prod/specx/pull/1");
+  await expect(card(page, "BOARD-P2").getByRole("link")).toHaveCount(0);
 });
 
-test("BOARD-AC5: Alt+Up moves a focused card one place in its band (BOARD-R17)", async ({ page }) => {
-  makeProject(
-    [
-      { id: "BOARD-T0", status: "todo", priority: "medium", rank: 1 },
-      { id: "BOARD-T1", status: "todo", priority: "medium", rank: 2 },
-    ],
-    true,
-  );
-  await startServer();
-  await openBoard(page);
-  await card(page, "BOARD-T1").focus();
-  await page.keyboard.press("Alt+ArrowUp");
-  await expect.poll(() => readTask("BOARD-T1").rank).toBe(1);
-  expect(readTask("BOARD-T0")).toMatchObject({ rank: 2 });
-});
-
-test("BOARD-AC9: opened from a file, the page shows no tasks and says to start the server (BOARD-R1, BOARD-R32)", async ({ page }) => {
-  makeProject([{ id: "BOARD-T6", status: "todo", priority: "medium", rank: 1 }], true);
-  // Render the board files with the CLI, then stop the server before the page opens.
-  await startServer();
-  await stopServer();
-  await page.goto(`file://${path.join(root, ".specx", "board", "index.html")}`);
-  await expect(page.getByRole("alert")).toHaveText(
-    "Start the board with `specx.py board` and open http://localhost:8787/ to see the tasks.",
-  );
-  await expect(page.getByRole("article")).toHaveCount(0);
+test("BOARD-AC6: the page makes no network request and cannot move a card (BOARD-R19, BOARD-R30)", async ({ page }) => {
+  const file = makeBoard([{ id: "BOARD-T1", status: "draft", priority: "medium", rank: 1 }]);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto(`file://${file}`);
+  await expect(card(page, "BOARD-T1")).toBeVisible();
+  await card(page, "BOARD-T1").dragTo(page.locator('[data-status="todo"][data-priority="medium"]'));
+  expect(requests.filter((url) => !url.startsWith("file://"))).toEqual([]);
+  expect(fs.readFileSync(path.join(root, ".specx", "tasks.json"), "utf8")).toContain('"status": "draft"');
 });

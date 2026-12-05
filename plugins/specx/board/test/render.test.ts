@@ -30,7 +30,7 @@ test("the done lane lists the newest update first (BOARD-R9)", () => {
 
 test("each lane shows four priority bands, and cancelled tasks form one last lane (BOARD-R6, BOARD-R7)", () => {
   const container = new FakeNode("main") as unknown as HTMLElement;
-  board.renderBoard(container, { tasks: [task("A", { priority: "urgent", rank: 1 })] }, false);
+  board.renderBoard(container, { tasks: [task("A", { priority: "urgent", rank: 1 })] });
   const nodes = (container as unknown as FakeNode).children;
   assert.equal(nodes.length, 7);
   assert.equal(nodes[6].tagName, "details");
@@ -42,7 +42,7 @@ test("each lane shows four priority bands, and cancelled tasks form one last lan
 
 test("cards in a band appear in rank order (BOARD-R8)", () => {
   const container = new FakeNode("main") as unknown as HTMLElement;
-  board.renderBoard(container, { tasks: [task("T2", { rank: 2 }), task("T1", { rank: 1 })] }, false);
+  board.renderBoard(container, { tasks: [task("T2", { rank: 2 }), task("T1", { rank: 1 })] });
   const todoLane = (container as unknown as FakeNode).children[1];
   const band = todoLane.children.find((c) => c.dataset.priority === "medium") as FakeNode;
   assert.deepEqual(band.children.filter((c) => c.className.startsWith("card")).map((c) => c.dataset.id), ["T1", "T2"]);

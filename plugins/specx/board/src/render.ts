@@ -76,14 +76,12 @@ namespace SpecxBoard {
     return node;
   }
 
-  export function cardNode(task: Task, readOnly: boolean): HTMLElement {
+  export function cardNode(task: Task): HTMLElement {
     const classes = ["card"];
     if (task.status === "blocked") classes.push("blocked");
-    if (readOnly) classes.push("readonly");
     const node = el("article", classes.join(" "));
     node.dataset.id = task.id;
     node.setAttribute("aria-label", task.id);
-    if (!readOnly) node.tabIndex = 0;
     node.appendChild(el("div", "id", task.id + (task.milestone ? `  ·  ${task.milestone}` : "")));
     node.appendChild(el("div", "title", task.title || "(no title)"));
     if (task.agent) node.appendChild(el("div", "meta", `Agent ${task.agent}`));
@@ -111,8 +109,8 @@ namespace SpecxBoard {
     return node;
   }
 
-  /** Draw the lanes, bands, and cards. Cards are read-only when readOnly is true. */
-  export function renderBoard(container: HTMLElement, data: BoardData, readOnly: boolean): void {
+  /** Draw the lanes, bands, and cards. The page is a view only. */
+  export function renderBoard(container: HTMLElement, data: BoardData): void {
     const tasks = data.tasks ?? [];
     container.textContent = "";
     for (const status of LANES) {
@@ -129,7 +127,7 @@ namespace SpecxBoard {
         band.dataset.status = status;
         band.dataset.priority = priority;
         band.appendChild(el("div", "band-label", PRIORITY_LABEL[priority]));
-        for (const task of bandOf(tasks, status, priority)) band.appendChild(cardNode(task, readOnly));
+        for (const task of bandOf(tasks, status, priority)) band.appendChild(cardNode(task));
         lane.appendChild(band);
       }
       if (!tasks.some((t) => t.status === status)) lane.appendChild(el("div", "empty", "Nothing here."));
@@ -139,7 +137,7 @@ namespace SpecxBoard {
     const lane = el("details", "lane cancelled-lane");
     lane.dataset.status = "cancelled";
     lane.appendChild(el("summary", null, `Cancelled (${cancelled.length})`));
-    for (const task of cancelled) lane.appendChild(cardNode(task, readOnly));
+    for (const task of cancelled) lane.appendChild(cardNode(task));
     container.appendChild(lane);
   }
 

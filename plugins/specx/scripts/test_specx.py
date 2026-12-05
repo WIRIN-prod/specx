@@ -1,16 +1,12 @@
 """Tests for specx.py and for the skill files. Run: python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'"""
-import hashlib
-import http.client
 import io
 import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
@@ -169,10 +165,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual(saved["agent"], "exec-1")
         self.assertEqual(saved["log"][-1]["text"], "started")
         self.assertTrue(saved["updated"].endswith("Z"))
-        data = json.loads(read_text(os.path.join(root, ".specx", "board", "tasks.json")))
-        self.assertEqual(data["tasks"][0]["agent"], "exec-1")
-        self.assertTrue(data["generatedAt"].endswith("Z"))
-        self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "index.html")))
+        html = read_text(os.path.join(root, ".specx", "board", "index.html"))
+        self.assertIn('"agent": "exec-1"', html)
 
     def test_task_set_rejects_bad_status_and_unknown_task(self):
         root = make_project([task("AUTH-T1", "todo")])
@@ -254,168 +248,20 @@ class CliTest(unittest.TestCase):
         code, out, _ = run(root, "render")
         self.assertEqual(code, 0)
         html = read_text(os.path.join(root, ".specx", "board", "index.html"))
-        self.assertIn("SpecX board", html)
-        self.assertNotIn("innerHTML", html)
+        self.assertIn("<title>SpecX board</title>", html)
+        self.assertIn('id="specx-data"', html)
+        self.assertNotIn("__SPECX_", html)
+        self.assertFalse(os.path.exists(os.path.join(root, ".specx", "board", "tasks.json")))
 
 
-def approve_spec(root, spec="auth/spec.md"):
-    text = "---\nid: AUTH\nstatus: approved\n---\n\n" + " ".join(f"AUTH-T{i}" for i in range(1, 10)) + "\n"
-    with open(os.path.join(root, ".specx", spec), "w", encoding="utf-8") as f:
-        f.write(text)
-
-
-class MoveTest(unittest.TestCase):
-    def setUp(self):
-        self.root = None
-
-    def tearDown(self):
-        if self.root:
-            shutil.rmtree(self.root, ignore_errors=True)
-
-    def project(self, tasks):
-        self.root = make_project(tasks)
-        return self.root
-
-    def refusal(self, tid, **kwargs):
-        with self.assertRaises(specx.SpecxError) as cm:
-            specx.move_task(self.root, tid, **kwargs)
-        return cm.exception
-
-    def test_band_move_renumbers_the_target_and_source_bands(self):
-        # BOARD-AC12: medium has ranks 1, 2, 3; a low card moves to medium at position 2.
-        root = self.project([dict(task("AUTH-T1"), priority="medium", rank=1),
-                             dict(task("AUTH-T2"), priority="medium", rank=2),
-                             dict(task("AUTH-T3"), priority="medium", rank=3),
-                             dict(task("AUTH-T4"), priority="low", rank=1),
-                             dict(task("AUTH-T5"), priority="low", rank=2)])
-        specx.move_task(root, "AUTH-T4", priority="medium", rank=2)
-        by_id = {t["id"]: t for t in read_tasks(root)}
-        self.assertEqual(by_id["AUTH-T4"]["priority"], "medium")
-        self.assertEqual(by_id["AUTH-T4"]["rank"], 2)
-        self.assertEqual(by_id["AUTH-T2"]["rank"], 3)
-        self.assertEqual(by_id["AUTH-T1"]["rank"], 1)
-        self.assertEqual(by_id["AUTH-T3"]["rank"], 4)
-        self.assertEqual(by_id["AUTH-T5"]["rank"], 1)
-
-    def test_band_move_keeps_status_and_logs_each_changed_field(self):
-        root = self.project([dict(task("AUTH-T1", "in-progress"), priority="medium", rank=1)])
-        saved = specx.move_task(root, "AUTH-T1", priority="high", rank=1)
-        stored = read_tasks(root)[0]
-        self.assertEqual(saved["status"], "in-progress")
-        self.assertEqual(stored["status"], "in-progress")
-        self.assertEqual(stored["priority"], "high")
-        self.assertEqual(stored["rank"], 1)
-        self.assertTrue(stored["updated"].endswith("Z"))
-        self.assertEqual([e["text"] for e in stored["log"]], ["priority: medium -> high"])
-
-    def test_band_move_accepts_the_position_after_the_last_card(self):
-        root = self.project([dict(task("AUTH-T1"), rank=1), dict(task("AUTH-T2"), rank=2),
-                             dict(task("AUTH-T3"))])
-        specx.move_task(root, "AUTH-T3", priority="medium", rank=3)
-        by_id = {t["id"]: t for t in read_tasks(root)}
-        self.assertEqual([by_id[i]["rank"] for i in ("AUTH-T1", "AUTH-T2", "AUTH-T3")], [1, 2, 3])
-
-    def test_rank_out_of_range_is_refused_and_changes_no_file(self):
-        root = self.project([dict(task("AUTH-T1"), rank=1), dict(task("AUTH-T2"), rank=2)])
-        before = read_text(os.path.join(root, ".specx", "tasks.json"))
-        err = self.refusal("AUTH-T1", priority="medium", rank=4)
-        self.assertEqual(str(err), "rank is out of range.")
-        self.assertEqual((err.http_status, err.code), (400, "invalid_input"))
-        err = self.refusal("AUTH-T1", priority="medium", rank=0)
-        self.assertEqual(str(err), "rank must be a whole number from 1.")
-        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
-
-    def test_bad_priority_and_rank_types_are_refused(self):
-        self.project([task("AUTH-T1")])
-        self.assertEqual(str(self.refusal("AUTH-T1", priority="critical", rank=1)),
-                         "priority must be one of: urgent, high, medium, low.")
-        for bad in ("1", True, 1.5):
-            self.assertEqual(str(self.refusal("AUTH-T1", priority="medium", rank=bad)),
-                             "rank must be a whole number from 1.")
-
-    def test_queue_move_sets_todo_for_a_draft_with_an_approved_spec(self):
-        root = self.project([task("AUTH-T1", "draft")])
-        approve_spec(root)
-        saved = specx.move_task(root, "AUTH-T1", status="todo")
-        self.assertEqual(saved["status"], "todo")
-        stored = read_tasks(root)[0]
-        self.assertEqual(stored["status"], "todo")
-        self.assertEqual([e["text"] for e in stored["log"]], ["status: draft -> todo", "rank: none -> 1"])
-        self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "tasks.json")))
-
-    def test_queue_move_appends_to_the_todo_band_and_renumbers_drafts(self):
-        root = self.project([dict(task("AUTH-T1", "todo"), rank=1),
-                             dict(task("AUTH-T2", "draft"), rank=1),
-                             dict(task("AUTH-T3", "draft"), rank=2, priority="high"),
-                             dict(task("AUTH-T4", "draft"), rank=3)])
-        approve_spec(root)
-        specx.move_task(root, "AUTH-T2", status="todo")
-        stored = {t["id"]: t for t in read_tasks(root)}
-        self.assertEqual((stored["AUTH-T2"]["status"], stored["AUTH-T2"].get("priority", "medium"), stored["AUTH-T2"]["rank"]),
-                         ("todo", "medium", 2))
-        self.assertEqual(stored["AUTH-T4"]["rank"], 1)
-        self.assertEqual(stored["AUTH-T3"]["rank"], 2)  # the high draft band is not renumbered
-
-    def test_queue_move_is_refused_without_an_approved_spec(self):
-        root = self.project([task("AUTH-T1", "draft")])
-        before = read_text(os.path.join(root, ".specx", "tasks.json"))
-        err = self.refusal("AUTH-T1", status="todo")
-        self.assertEqual(str(err), "Only a draft task with an approved spec can move to To do.")
-        self.assertEqual((err.http_status, err.code), (409, "move_refused"))
-        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
-
-    def test_queue_move_is_refused_for_a_task_that_is_not_draft(self):
-        root = self.project([task("AUTH-T1", "blocked")])
-        approve_spec(root)
-        self.assertEqual(str(self.refusal("AUTH-T1", status="todo")),
-                         "Only a draft task with an approved spec can move to To do.")
-
-    def test_done_and_cancelled_tasks_do_not_move(self):
-        root = self.project([dict(task("AUTH-T1", "done"), rank=1), task("AUTH-T2", "cancelled")])
-        approve_spec(root)
-        for tid, kwargs in (("AUTH-T1", {"priority": "high", "rank": 1}), ("AUTH-T1", {"status": "todo"}),
-                            ("AUTH-T2", {"priority": "high", "rank": 1}), ("AUTH-T2", {"status": "todo"})):
-            err = self.refusal(tid, **kwargs)
-            self.assertEqual(str(err), "Done and cancelled tasks do not move.")
-            self.assertEqual(err.http_status, 409)
-
-    def test_other_status_changes_use_the_command_line(self):
-        root = self.project([task("AUTH-T1", "draft")])
-        approve_spec(root)
-        for status in ("in-progress", "done", "draft", "nonsense"):
-            self.assertEqual(str(self.refusal("AUTH-T1", status=status)),
-                             "Status changes use the command line.")
-
-    def test_body_must_be_one_of_the_two_forms(self):
-        self.project([task("AUTH-T1")])
-        message = "Send priority and rank, or status todo."
-        for kwargs in ({}, {"priority": "high"}, {"rank": 1}, {"status": "todo", "rank": 1},
-                       {"status": "todo", "priority": "high", "rank": 1}):
-            err = self.refusal("AUTH-T1", **kwargs)
-            self.assertEqual((str(err), err.http_status, err.code), (message, 400, "invalid_input"))
-
-    def test_unknown_task_is_refused(self):
-        self.project([task("AUTH-T1")])
-        err = self.refusal("AUTH-T9", priority="high", rank=1)
-        self.assertEqual((str(err), err.http_status, err.code),
-                         ("Task AUTH-T9 is not in tasks.json.", 404, "unknown_task"))
-
-    def test_move_with_no_change_writes_no_file_and_no_log(self):
-        root = self.project([dict(task("AUTH-T1"), priority="high", rank=1)])
-        before = read_text(os.path.join(root, ".specx", "tasks.json"))
-        specx.move_task(root, "AUTH-T1", priority="high", rank=1)
-        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
-        self.assertEqual(read_tasks(root)[0]["log"], [])
-
-    def test_result_that_breaks_validation_is_refused_and_changes_no_file(self):
-        root = self.project([task("AUTH-T1", "draft", files=[])])
-        approve_spec(root)
-        before = read_text(os.path.join(root, ".specx", "tasks.json"))
-        err = self.refusal("AUTH-T1", status="todo")
-        self.assertEqual(str(err), "The move would make tasks.json invalid: "
-                                   "AUTH-T1 needs a non-empty files list before it can be built.")
-        self.assertEqual((err.http_status, err.code), (409, "move_refused"))
-        self.assertEqual(read_text(os.path.join(root, ".specx", "tasks.json")), before)
+class BoardPageTest(unittest.TestCase):
+    def test_task_text_cannot_end_the_data_script(self):  # BOARD-R30 in the file page
+        root = make_project([dict(task("AUTH-T1", "todo"), title="</script><img src=x onerror=alert(1)>")])
+        code, _, _ = run(root, "render")
+        self.assertEqual(code, 0)
+        html = read_text(os.path.join(root, ".specx", "board", "index.html"))
+        self.assertNotIn("</script><img", html)
+        self.assertIn("\\u003c/script>", html)
 
 
 class SkillTest(unittest.TestCase):
@@ -513,140 +359,3 @@ class StandardsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class BoardServerTest(unittest.TestCase):
-    """HTTP tests for specx.py board. They use port 8787, one server at a time."""
-
-    def setUp(self):
-        self.root = make_project([task("AUTH-T1", "todo"), task("AUTH-T2", "todo")])
-        specx.render(self.root)
-        self.server = specx.make_board_server(self.root)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-
-    def tearDown(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join()
-        shutil.rmtree(self.root, ignore_errors=True)
-
-    def request(self, method, path, body=None, headers=None):
-        conn = http.client.HTTPConnection("127.0.0.1", specx.BOARD_PORT, timeout=5)
-        sent = {"Origin": "http://localhost:8787", "Host": "localhost:8787"}
-        sent.update(headers or {})
-        conn.request(method, path, body=body, headers=sent)
-        resp = conn.getresponse()
-        data = resp.read()
-        conn.close()
-        return resp.status, dict(resp.getheaders()), data
-
-    def move(self, payload, **headers):
-        body = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
-        headers.setdefault("Content-Type", "application/json")
-        return self.request("POST", "/api/tasks/AUTH-T1/move", body, headers)
-
-    def file_hash(self):
-        return hashlib.sha256(read_text(os.path.join(self.root, ".specx", "tasks.json")).encode()).hexdigest()
-
-    def test_pages_send_the_three_security_headers(self):  # BOARD-R25, BOARD-R26
-        status, headers, data = self.request("GET", "/")
-        self.assertEqual(status, 200)
-        self.assertIn(b"<title>SpecX board</title>", data)
-        self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
-        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
-        self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
-        status, headers, data = self.request("GET", "/tasks.json")  # BOARD-AC10
-        self.assertEqual(status, 200)
-        self.assertEqual(headers["Content-Type"], "application/json; charset=utf-8")
-        self.assertEqual(json.loads(data)["tasks"][0]["id"], "AUTH-T1")
-        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
-
-    def test_other_paths_return_not_found(self):  # BOARD-AC10
-        for path in ("/tasks.js", "/../tasks.json", "/api/tasks/AUTH-T1"):
-            status, _, data = self.request("GET", path)
-            self.assertEqual(status, 404)
-            self.assertEqual(json.loads(data)["error"]["code"], "not_found")
-
-    def test_other_methods_return_405(self):
-        status, _, data = self.request("PUT", "/api/tasks/AUTH-T1/move", b"{}", {"Content-Type": "application/json"})
-        self.assertEqual(status, 405)
-        self.assertEqual(json.loads(data)["error"]["message"], "Use GET or POST.")
-
-    def test_foreign_origin_is_refused_and_no_file_changes(self):  # BOARD-AC6, BOARD-R21
-        before = self.file_hash()
-        status, _, data = self.move({"priority": "high", "rank": 1}, Origin="http://evil.example")
-        self.assertEqual(status, 403)
-        self.assertEqual(json.loads(data)["error"]["code"], "forbidden_origin")
-        self.assertEqual(self.file_hash(), before)
-
-    def test_post_without_origin_is_refused(self):  # BOARD-R21
-        conn = http.client.HTTPConnection("127.0.0.1", specx.BOARD_PORT, timeout=5)
-        conn.request("POST", "/api/tasks/AUTH-T1/move", body=b'{"priority":"high","rank":1}',
-                     headers={"Host": "localhost:8787", "Content-Type": "application/json"})
-        self.assertEqual(conn.getresponse().status, 403)
-        conn.close()
-
-    def test_other_host_is_refused(self):  # BOARD-R22
-        status, _, _ = self.request("GET", "/", headers={"Host": "evil.example:8787"})
-        self.assertEqual(status, 403)
-
-    def test_body_limits_return_413_and_415(self):  # BOARD-AC7, BOARD-R23, BOARD-R24
-        big = b'{"priority":"high","rank":1,"x":"' + b"a" * 4097 + b'"}'
-        self.assertEqual(self.move(big)[0], 413)
-        self.assertEqual(self.move(b"0123456789", **{"Content-Type": "text/plain"})[0], 415)
-
-    def test_band_move_over_http_saves_and_returns_the_task(self):
-        status, _, data = self.move({"priority": "high", "rank": 1})
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(data)["task"]["priority"], "high")
-        stored = {t["id"]: t for t in read_tasks(self.root)}
-        self.assertEqual((stored["AUTH-T1"]["priority"], stored["AUTH-T1"]["rank"]), ("high", 1))
-
-    def test_a_repeated_move_changes_nothing(self):  # BOARD-R27, section 6.4 idempotency
-        self.move({"priority": "high", "rank": 1})
-        before = self.file_hash()
-        self.assertEqual(self.move({"priority": "high", "rank": 1})[0], 200)
-        self.assertEqual(self.file_hash(), before)
-
-    def test_queue_move_over_http_logs_the_board_marker(self):  # BOARD-AC2
-        root = make_project([task("AUTH-T1", "draft")])
-        approve_spec(root)
-        self.server.specx_root = root
-        status, _, _ = self.request("POST", "/api/tasks/AUTH-T1/move", b'{"status":"todo"}',
-                                    {"Content-Type": "application/json"})
-        self.assertEqual(status, 200)
-        stored = read_tasks(root)[0]
-        self.assertEqual(stored["status"], "todo")
-        self.assertIn("status: draft -> todo (board)", [e["text"] for e in stored["log"]])
-        shutil.rmtree(root, ignore_errors=True)
-
-    def test_refused_and_malformed_moves_return_their_codes(self):  # BOARD-R28, section 6.3
-        cases = [
-            (b"not json", 400, "invalid_input", "The request is not valid JSON."),
-            (b'{"priority":"high"}', 400, "invalid_input", "Send priority and rank, or status todo."),
-            (b'{"status":"in-progress"}', 409, "move_refused", "Status changes use the command line."),
-        ]
-        for body, status_code, code, message in cases:
-            status, _, data = self.move(body)
-            self.assertEqual(status, status_code)
-            self.assertEqual(json.loads(data)["error"], {"code": code, "message": message})
-        status, _, data = self.request("POST", "/api/tasks/AUTH-T9/move", b'{"status":"todo"}',
-                                       {"Content-Type": "application/json"})
-        self.assertEqual((status, json.loads(data)["error"]["code"]), (404, "unknown_task"))
-
-
-class BoardPortTest(unittest.TestCase):
-    def test_a_busy_port_exits_with_status_one(self):  # BOARD-AC8, BOARD-R20
-        root = make_project([task("AUTH-T1")])
-        blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        blocker.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        blocker.bind(("127.0.0.1", specx.BOARD_PORT))
-        blocker.listen(1)
-        try:
-            code, _, err = run(root, "board")
-        finally:
-            blocker.close()
-            shutil.rmtree(root, ignore_errors=True)
-        self.assertEqual(code, 1)
-        self.assertIn("Port 8787 is in use. Stop the other process and run again.", err)
