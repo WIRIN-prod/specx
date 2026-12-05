@@ -743,7 +743,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T9"
       ],
@@ -754,8 +754,8 @@
       ],
       "agent": null,
       "branch": null,
-      "pr": null,
-      "updated": "2026-12-05T00:00:00Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/44",
+      "updated": "2026-12-05T18:15:10Z",
       "log": [
         {
           "time": "2026-12-05T00:00:00Z",
