@@ -1,122 +1,216 @@
-import { test, expect } from "@playwright/test";
-import { execFileSync } from "node:child_process";
-import * as fs from "node:fs";
-import * as os from "node:os";
+import { expect, test, type Page } from "@playwright/test";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 
-const SPECX_CLI = path.resolve(__dirname, "../../scripts/specx.py");
+const BOARD = pathToFileURL(path.resolve(__dirname, "..", "board.html")).href;
 
-interface Row {
-  id: string;
-  status: string;
-  priority?: string;
-  rank?: number;
-  title?: string;
-  updated?: string;
-  pr?: string;
+type Files = Record<string, string>;
+
+// Runs in the page before its scripts. It replaces the folder picker with an in-memory folder that
+// uses the same calls as the real File System Access API.
+function installFolder(options: { initial: Files; withPicker: boolean }) {
+  const w = window as any;
+  const { initial, withPicker } = options;
+  const store: Record<string, { text: string; mtime: number }> = {};
+  for (const [name, text] of Object.entries(initial)) store[name] = { text, mtime: 1 };
+  w.__specxWrite = (name: string, text: string) => {
+    store[name] = { text, mtime: (store[name]?.mtime ?? 0) + 1 };
+  };
+  w.__specxRead = (name: string) => (store[name] ? store[name].text : null);
+  const fileHandle = (name: string): any => ({
+    kind: "file",
+    name: name.split("/").pop(),
+    async getFile() {
+      if (!store[name]) throw new DOMException("missing", "NotFoundError");
+      return { lastModified: store[name].mtime, text: async () => store[name].text };
+    },
+    async createWritable() {
+      let pending = "";
+      return {
+        async write(text: string) { pending = text; },
+        async close() { w.__specxWrite(name, pending); },
+      };
+    },
+  });
+  const folder = (prefix: string): any => ({
+    kind: "directory",
+    name: prefix ? prefix.split("/").pop() : ".specx",
+    async getFileHandle(name: string) {
+      const full = prefix ? `${prefix}/${name}` : name;
+      if (!store[full]) throw new DOMException("missing", "NotFoundError");
+      return fileHandle(full);
+    },
+    async getDirectoryHandle(name: string) {
+      return folder(prefix ? `${prefix}/${name}` : name);
+    },
+    async queryPermission() { return "granted"; },
+    async requestPermission() { return "granted"; },
+  });
+  if (withPicker) {
+    w.showDirectoryPicker = async () => folder("");
+  } else {
+    delete w.showDirectoryPicker;
+  }
 }
 
-let root = "";
-
-function task(row: Row) {
+function task(id: string, status: string, extra: Record<string, unknown> = {}) {
   return {
-    id: row.id,
-    title: row.title ?? row.id,
+    id,
+    title: `${id} title`,
     type: "feature",
-    spec: "auth/spec.md",
-    milestone: null,
-    status: row.status,
-    priority: row.priority ?? "medium",
-    rank: row.rank ?? null,
+    spec: "task-board/spec.md",
+    milestone: "BOARD-M1",
+    status,
     depends_on: [],
-    files: ["src/a.py"],
+    files: [],
     agent: null,
     branch: null,
-    pr: row.pr ?? null,
-    updated: row.updated ?? null,
+    pr: null,
+    updated: "2026-12-01T00:00:00Z",
     log: [],
+    ...extra,
   };
 }
 
-/** Create one project folder, write its tasks, and render the board page with the CLI. */
-function makeBoard(rows: Row[]): string {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), "specx-e2e-"));
-  const dir = path.join(root, ".specx");
-  fs.mkdirSync(path.join(dir, "auth"), { recursive: true });
-  fs.writeFileSync(path.join(dir, "spec.md"), "# ROOT\n");
-  // Validation needs every task ID to appear in its spec.
-  fs.writeFileSync(path.join(dir, "auth", "spec.md"), `---\nid: AUTH\nstatus: approved\n---\n\n${rows.map((r) => r.id).join(" ")}\n`);
-  fs.writeFileSync(path.join(dir, "tasks.json"), JSON.stringify({ version: 1, tasks: rows.map(task) }, null, 2));
-  execFileSync("python3", [SPECX_CLI, "--root", root, "render"]);
-  return path.join(dir, "board", "index.html");
+function project(tasks: object[], specStatus = "approved"): Files {
+  return {
+    "tasks.json": JSON.stringify({ version: 1, tasks }, null, 2),
+    "task-board/spec.md": `---\nid: BOARD\nstatus: ${specStatus}\n---\n# BOARD\n`,
+  };
 }
 
-function card(page: import("@playwright/test").Page, id: string) {
-  return page.getByRole("article", { name: id, exact: true });
+async function openFolder(page: Page, files: Files) {
+  await page.addInitScript(installFolder, { initial: files, withPicker: true });
+  await page.goto(BOARD);
+  await page.getByRole("button", { name: "Open .specx folder" }).click();
+  await expect(page.locator("#status")).toContainText("Live");
 }
 
-test.afterEach(() => {
-  if (root) fs.rmSync(root, { recursive: true, force: true });
-  root = "";
+const card = (page: Page, id: string) => page.locator(`article[data-id="${id}"]`);
+const band = (page: Page, status: string, priority: string) =>
+  page.locator(`.band[data-status="${status}"][data-priority="${priority}"]`);
+
+async function readTasks(page: Page): Promise<any[]> {
+  return page.evaluate(() => JSON.parse((window as any).__specxRead("tasks.json")).tasks);
+}
+
+test("AC1 shows each task in its status lane and priority band", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "urgent", rank: 1 }),
+  ]));
+  await expect(band(page, "todo", "urgent").locator("article")).toHaveAttribute("data-id", "AUTH-T2");
+  await expect(band(page, "todo", "medium").locator("article")).toHaveAttribute("data-id", "AUTH-T1");
 });
 
-test("BOARD-AC1: the page opens from a file and shows each task in its lane and band (BOARD-R1, BOARD-R6, BOARD-R7)", async ({ page }) => {
-  const file = makeBoard([
-    { id: "BOARD-T1", status: "todo", priority: "medium", rank: 1 },
-    { id: "BOARD-T2", status: "todo", priority: "urgent", rank: 1 },
-  ]);
-  await page.goto(`file://${file}`);
-  await expect(page.getByRole("region", { name: "To do" })).toBeVisible();
-  await expect(page.locator('[data-status="todo"][data-priority="urgent"]').getByRole("article", { name: "BOARD-T2" })).toBeVisible();
-  await expect(page.locator('[data-status="todo"][data-priority="medium"]').getByRole("article", { name: "BOARD-T1" })).toBeVisible();
+test("AC2 orders a band by rank", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 2 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 1 }),
+  ]));
+  await expect(band(page, "todo", "medium").locator("article").first()).toHaveAttribute("data-id", "AUTH-T2");
 });
 
-test("BOARD-AC2: cards in a band show in rank order (BOARD-R8)", async ({ page }) => {
-  const file = makeBoard([
-    { id: "BOARD-T2", status: "todo", priority: "medium", rank: 2 },
-    { id: "BOARD-T1", status: "todo", priority: "medium", rank: 1 },
-  ]);
-  await page.goto(`file://${file}`);
-  const band = page.locator('[data-status="todo"][data-priority="medium"]');
-  await expect(band.getByRole("article").first()).toHaveAccessibleName("BOARD-T1");
-  await expect(band.getByRole("article").last()).toHaveAccessibleName("BOARD-T2");
+test("AC3 orders the done lane by updated, newest first", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "done", { updated: "2026-12-01T00:00:00Z" }),
+    task("AUTH-T2", "done", { updated: "2026-12-03T00:00:00Z" }),
+  ]));
+  await expect(band(page, "done", "medium").locator("article").first()).toHaveAttribute("data-id", "AUTH-T2");
 });
 
-test("BOARD-AC3: the done lane lists the newest update first (BOARD-R9)", async ({ page }) => {
-  const file = makeBoard([
-    { id: "BOARD-OLD", status: "done", updated: "2026-12-01T10:00:00Z" },
-    { id: "BOARD-NEW", status: "done", updated: "2026-12-03T10:00:00Z" },
-  ]);
-  await page.goto(`file://${file}`);
-  const band = page.locator('[data-status="done"][data-priority="medium"]');
-  await expect(band.getByRole("article").first()).toHaveAccessibleName("BOARD-NEW");
+test("AC4 shows the cancelled lane last and closed", async ({ page }) => {
+  await openFolder(page, project([task("AUTH-T1", "cancelled")]));
+  const details = page.locator("details.cancelled");
+  await expect(details.locator("summary")).toHaveText("Cancelled (1)");
+  await expect(details).toHaveJSProperty("open", false);
 });
 
-test("BOARD-AC4: cancelled tasks sit in one collapsed lane at the end (BOARD-R6)", async ({ page }) => {
-  const file = makeBoard([{ id: "BOARD-X1", status: "cancelled" }]);
-  await page.goto(`file://${file}`);
-  const lane = page.locator("details.cancelled-lane");
-  await expect(lane.locator("summary")).toHaveText("Cancelled (1)");
-  await expect(lane).toHaveJSProperty("open", false);
+test("AC5 links only https and http pull requests", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { pr: "https://example.com/pull/1", priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { pr: "javascript:alert(1)", priority: "medium", rank: 2 }),
+  ]));
+  await expect(card(page, "AUTH-T1").locator("a")).toHaveAttribute("href", "https://example.com/pull/1");
+  await expect(card(page, "AUTH-T2").locator("a")).toHaveCount(0);
 });
 
-test("BOARD-AC5: a PR value that is not a web link shows as text (BOARD-R31)", async ({ page }) => {
-  const file = makeBoard([
-    { id: "BOARD-P1", status: "in-review", pr: "https://github.com/WIRIN-prod/specx/pull/1" },
-    { id: "BOARD-P2", status: "in-review", pr: "javascript:alert(1)" },
-  ]);
-  await page.goto(`file://${file}`);
-  await expect(card(page, "BOARD-P1").getByRole("link", { name: "Pull request" })).toHaveAttribute("href", "https://github.com/WIRIN-prod/specx/pull/1");
-  await expect(card(page, "BOARD-P2").getByRole("link")).toHaveCount(0);
-});
-
-test("BOARD-AC6: the page makes no network request and cannot move a card (BOARD-R19, BOARD-R30)", async ({ page }) => {
-  const file = makeBoard([{ id: "BOARD-T1", status: "draft", priority: "medium", rank: 1 }]);
+test("AC6 moves an approved draft into To do and makes no network request", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
-  await page.goto(`file://${file}`);
-  await expect(card(page, "BOARD-T1")).toBeVisible();
-  await card(page, "BOARD-T1").dragTo(page.locator('[data-status="todo"][data-priority="medium"]'));
-  expect(requests.filter((url) => !url.startsWith("file://"))).toEqual([]);
-  expect(fs.readFileSync(path.join(root, ".specx", "tasks.json"), "utf8")).toContain('"status": "draft"');
+  await openFolder(page, project([task("AUTH-T1", "draft", { priority: "medium", rank: 1 })]));
+  await card(page, "AUTH-T1").dragTo(band(page, "todo", "medium"));
+  await expect.poll(async () => (await readTasks(page))[0].status).toBe("todo");
+  expect(requests.filter((url) => url.startsWith("http"))).toEqual([]);
+});
+
+test("AC7 refuses to queue a draft whose spec is not approved", async ({ page }) => {
+  await openFolder(page, project([task("AUTH-T1", "draft", { priority: "medium", rank: 1 })], "draft"));
+  await card(page, "AUTH-T1").dragTo(band(page, "todo", "medium"));
+  await expect(page.locator("#toast")).toHaveText("Only a draft task with an approved spec can move to To do.");
+  expect((await readTasks(page))[0].status).toBe("draft");
+});
+
+test("AC8 writes a new priority and rank, and logs the change", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+  ]));
+  await card(page, "AUTH-T2").dragTo(band(page, "todo", "urgent"));
+  await expect.poll(async () => (await readTasks(page)).find((t) => t.id === "AUTH-T2").priority).toBe("urgent");
+  const moved = (await readTasks(page)).find((t) => t.id === "AUTH-T2");
+  expect(moved.rank).toBe(1);
+  expect(moved.log.map((entry: { text: string }) => entry.text)).toContain("priority: medium -> urgent (board)");
+});
+
+test("AC9 shows a change made in tasks.json within 4 seconds", async ({ page }) => {
+  await openFolder(page, project([task("AUTH-T1", "todo", { priority: "medium", rank: 1 })]));
+  const changed = project([task("AUTH-T1", "todo", { priority: "medium", rank: 1, title: "Changed by agent" })]);
+  await page.evaluate((text) => (window as any).__specxWrite("tasks.json", text), changed["tasks.json"]);
+  await expect(card(page, "AUTH-T1")).toContainText("Changed by agent", { timeout: 4000 });
+});
+
+test("AC10 keeps the change of another writer when a move finds the file changed", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+  ]));
+  const external = project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1, title: "External title" }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+  ]);
+  await page.evaluate((text) => (window as any).__specxWrite("tasks.json", text), external["tasks.json"]);
+  await card(page, "AUTH-T2").dragTo(band(page, "todo", "urgent"));
+  // Either the move is refused, or it runs on the new content. The other writer's title stays.
+  await expect.poll(async () => (await readTasks(page))[0].title).toBe("External title");
+});
+
+test("AC12 keeps a read-only view without the picker and offers no save", async ({ page }) => {
+  await page.addInitScript(installFolder, { initial: {}, withPicker: false });
+  await page.goto(BOARD);
+  await page.locator("#open-file").setInputFiles({
+    name: "tasks.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(project([task("AUTH-T1", "todo", { priority: "urgent", rank: 1 })])["tasks.json"]),
+  });
+  await expect(card(page, "AUTH-T1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open .specx folder" })).toBeHidden();
+});
+
+test("AC13 moves a card with Alt and the arrow keys", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+  ]));
+  await card(page, "AUTH-T1").focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(async () => (await readTasks(page)).find((t) => t.id === "AUTH-T1").rank).toBe(2);
+  expect((await readTasks(page)).find((t) => t.id === "AUTH-T2").rank).toBe(1);
+});
+
+test("AC14 refuses to move a done task", async ({ page }) => {
+  await openFolder(page, project([task("AUTH-T1", "done")]));
+  await card(page, "AUTH-T1").dragTo(band(page, "todo", "medium"));
+  await expect(page.locator("#toast")).toHaveText("Done and cancelled tasks do not move.");
+  expect((await readTasks(page))[0].status).toBe("done");
 });

@@ -26,7 +26,7 @@ Plan writes one spec for one phase. It writes no application code. Its method is
 10. Write the threat model and the test strategy (Planning method, section 8). Each threat has a mitigation and a test.
 11. Decompose into tasks with files, dependencies, steps, verification, and a done-when (Planning method, sections 9 and 10).
 12. Copy `.specx/_templates/spec.md` to the target `spec.md`. Fill every section in order. Write `None: <reason>` where a section does not apply.
-13. Write the tasks into `.specx/tasks.json` with status `draft`. Run `specx.py validate`. Fix every problem it reports. Run `specx.py render`.
+13. Write the tasks into `.specx/tasks.json` with status `draft`. Run `specx.py validate`. Fix every problem it reports.
 14. Work through the approval checklist (Planning method, section 13). Fix each failing item.
 15. Update `.specx/STATUS.md` with the new spec and its open decisions.
 16. Show the spec and its open decisions to the user. Keep the status `draft`.

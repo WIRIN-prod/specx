@@ -1,16 +1,11 @@
 {
   "name": "specx-board",
   "private": true,
-  "description": "The SpecX task board page. Built with tsc into index.js, which the board page loads.",
+  "description": "End-to-end tests for the SpecX task board page, board.html. The page has no build step.",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
-    "test": "tsc -p tsconfig.test.json && node --test \"test-build/test/*.test.js\"",
     "e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@types/node": "24.19.4",
-    "typescript": "6.0.3"
+    "@playwright/test": "1.65.2"
   }
 }

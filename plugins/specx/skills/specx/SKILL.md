@@ -11,7 +11,7 @@ SpecX plans and builds software with AI agents. The user decides. The agent exec
 
 | Skill | Purpose |
 |---|---|
-| `/specx:init` | Create `.specx`, save the models and the commit choice, record the phase roadmap, open the board. |
+| `/specx:init` | Create `.specx`, save the models and the commit choice, record the phase roadmap, show how to open the board. |
 | `/specx:plan` | Write one feature spec, with its tasks, for the user to approve. |
 | `/specx:execute` | Build every approved task in parallel waves. Stop when all are built. |
 | `/specx:quick` | Take one small feature from spec to pull request in one run. One approval point for the spec. |
@@ -27,10 +27,9 @@ SpecX keeps its record in `.specx/` at the project root. `/specx:init` asks whet
   settings.json     models, question level, commit choice
   RULES.md          the rules every skill follows
   spec.md           root spec: product and project-wide decisions
-  tasks.json        every task; the board reads it
+  tasks.json        every task; the board page reads and writes it
   STATUS.md         where the project stands
   auth/spec.md      one feature folder, one spec.md
-  board/            generated board page: open index.html in a browser
   worktrees/        one git worktree per open task (never committed)
 ```
 
@@ -56,8 +55,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . <command>
 | `gitignore --commit yes\|no` | Write the managed `.gitignore` block. |
 | `validate` | Check `tasks.json`: IDs, specs, dependencies, cycles, files. |
 | `wave` | List the tasks that can be built now. |
-| `task set <ID> --status ... --agent ... --branch ... --pr ... --note ...` | Change one task, log it, and refresh the board. |
-| `render` | Rebuild the board files. |
+| `task set <ID> --status ... --agent ... --branch ... --pr ... --note ...` | Change one task and log it. |
 
 ## Standards
 

@@ -762,6 +762,48 @@
           "text": "spec BOARD version 5: BOARD-D13 answered by user (2026-12-05), server withdrawn"
         }
       ]
+    },
+    {
+      "id": "BOARD-T11",
+      "title": "Build the board as one HTML page that reads and writes tasks.json",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T2"
+      ],
+      "files": [
+        "plugins/specx/board/board.html",
+        "plugins/specx/board/e2e/board.spec.ts",
+        "plugins/specx/board/playwright.config.ts",
+        "plugins/specx/board/package.json",
+        "plugins/specx/board/package-lock.json",
+        "plugins/specx/scripts/specx.py",
+        "plugins/specx/scripts/test_specx.py",
+        "plugins/specx/skills/board/SKILL.md",
+        "plugins/specx/skills/specx/SKILL.md",
+        "plugins/specx/skills/init/SKILL.md",
+        "README.md",
+        ".github/workflows/ci.yml",
+        "plugins/specx/.claude-plugin/plugin.json",
+        "plugins/specx/rules/RULES.md",
+        ".specx/RULES.md",
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".specx/task-board/spec.md",
+        ".specx/STATUS.md"
+      ],
+      "agent": null,
+      "branch": "specx/board-html",
+      "pr": null,
+      "updated": "2026-12-06T00:00:00Z",
+      "log": [
+        {
+          "time": "2026-12-06T00:00:00Z",
+          "text": "spec BOARD version 6: BOARD-D14 answered by user (2026-12-06); server and TypeScript build withdrawn"
+        }
+      ]
     }
   ]
 }

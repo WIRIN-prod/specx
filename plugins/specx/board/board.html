@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>SpecX board</title>
+<style>
+  /* Tokens follow the itsaplan design (DESIGN.md, apps/web/src/app/globals.css): OKLCH greys, borderless surfaces. */
+  :root {
+    --background: oklch(0.985 0 0);
+    --foreground: oklch(0.18 0 0);
+    --card: oklch(0.998 0 0);
+    --column: oklch(0.945 0 0);
+    --card-tile: oklch(0.972 0 0);
+    --card-hover: oklch(0.995 0 0);
+    --card-blocked: oklch(0.968 0.013 15);
+    --muted: oklch(0.965 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --accent: oklch(0.955 0 0);
+    --border: oklch(0.905 0 0);
+    --ring: oklch(0.62 0 0);
+    --destructive: oklch(0.505 0.21 27);
+    --priority-low: #6b7280;
+    --priority-medium: #eab308;
+    --priority-high: #f97316;
+    --priority-urgent: #f2683c;
+    --radius: 0.625rem;
+    --sans: 'InterVariable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: oklch(0.185 0 0);
+      --foreground: oklch(0.965 0 0);
+      --card: oklch(0.225 0 0);
+      --column: oklch(0.16 0 0);
+      --card-tile: oklch(0.215 0 0);
+      --card-hover: oklch(0.25 0 0);
+      --card-blocked: oklch(0.215 0.03 10);
+      --muted: oklch(0.29 0 0);
+      --muted-foreground: oklch(0.865 0 0);
+      --accent: oklch(0.3 0 0);
+      --border: oklch(1 0 0 / 12%);
+      --destructive: oklch(0.77 0.18 22);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font: 14px/1.5 var(--sans); display: flex; flex-direction: column;
+  }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+    padding: 20px 24px 12px;
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  .meta-line { color: var(--muted-foreground); font-size: 13px; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 550; color: var(--foreground); background: transparent;
+    border: 0; border-radius: calc(var(--radius) * 0.8); padding: 6px 12px; cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  button:hover { background: var(--accent); }
+  .file-button {
+    font-size: 13px; font-weight: 550; padding: 6px 12px; cursor: pointer;
+    border-radius: calc(var(--radius) * 0.8);
+  }
+  .file-button:hover { background: var(--accent); }
+  button.primary { background: var(--foreground); color: var(--background); }
+  button.primary:hover { opacity: .9; background: var(--foreground); }
+
+  #toast {
+    margin: 0 24px 8px; min-height: 0; color: var(--destructive); font-size: 13px; font-weight: 550;
+  }
+  #toast:empty { display: none; }
+
+  .board {
+    display: grid; grid-template-columns: repeat(7, minmax(220px, 1fr)); gap: 12px;
+    padding: 4px 24px 24px; overflow-x: auto; flex: 1; align-items: start;
+  }
+  .lane {
+    background: var(--column); border-radius: calc(var(--radius) * 1.4); padding: 12px; min-width: 0;
+  }
+  .lane-head { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 6px 10px; }
+  .lane-head h2 { margin: 0; font-size: 13px; font-weight: 650; }
+  .lane-head .count { color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .band { border-radius: var(--radius); padding: 2px 0 8px; min-height: 28px; transition: background-color 150ms ease; }
+  .band.over { background: var(--accent); }
+  .band-label {
+    display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 11px; font-weight: 600;
+    letter-spacing: .03em; text-transform: uppercase; color: var(--muted-foreground);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.urgent { background: var(--priority-urgent); }
+  .dot.high { background: var(--priority-high); }
+  .dot.medium { background: var(--priority-medium); }
+  .dot.low { background: var(--priority-low); }
+
+  .card {
+    background: var(--card-tile); border-radius: var(--radius); padding: 10px 12px; margin: 6px 0 0;
+    cursor: grab; transition: background-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+    box-shadow: 0 1px 2px oklch(0 0 0 / 6%);
+  }
+  .card:hover { background: var(--card-hover); }
+  .card.blocked { background: var(--card-blocked); }
+  .card.dragging { opacity: .4; }
+  .card:active { cursor: grabbing; }
+  .card .id { font: 11.5px/1.3 var(--mono); color: var(--muted-foreground); }
+  .card .title { margin: 3px 0 6px; font-weight: 550; overflow-wrap: anywhere; }
+  .card .line { font-size: 12.5px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+  .card .line + .line { margin-top: 2px; }
+  .card a { color: var(--foreground); font-weight: 550; }
+  .empty { padding: 8px 6px; font-size: 12.5px; color: var(--muted-foreground); }
+
+  details.cancelled {
+    background: var(--column); border-radius: calc(var(--radius) * 1.4); padding: 12px; min-width: 0;
+  }
+  details.cancelled summary { cursor: pointer; padding: 4px 6px 10px; font-size: 13px; font-weight: 650; list-style: none; }
+  details.cancelled summary::-webkit-details-marker { display: none; }
+  details.cancelled .card { margin-top: 6px; }
+
+  .working { padding: 0 24px 24px; color: var(--muted-foreground); font-size: 13px; }
+  .working strong { color: var(--foreground); font-weight: 600; }
+  @media (max-width: 760px) {
+    .board { grid-template-columns: 1fr; overflow-x: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SpecX board</h1>
+    <div id="status" class="meta-line">Loading…</div>
+  </div>
+  <div class="actions">
+    <button id="connect" class="primary" type="button" hidden>Open .specx folder</button>
+    <button id="allow" type="button" hidden>Allow saving</button>
+    <label class="file-button" id="open-file-label" hidden>Open tasks.json<input id="open-file" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+<div id="toast" role="status" aria-live="polite"></div>
+<main id="lanes" class="board" aria-label="Task board"></main>
+<div id="working" class="working"></div>
+<script>
+(() => {
+  "use strict";
+  const LANES = [
+    ["draft", "Draft"], ["todo", "To do"], ["in-progress", "In progress"],
+    ["blocked", "Blocked"], ["in-review", "In review"], ["done", "Done"],
+  ];
+  const PRIORITIES = [["urgent", "Urgent"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]];
+  const REFRESH_MS = 2000;
+
+  let dir = null;          // FileSystemDirectoryHandle of the .specx folder
+  let data = null;         // the parsed tasks.json
+  let lastSeen = null;     // lastModified of the file we last read or wrote
+  let busy = false;        // true while a drag or a save runs; the page does not redraw then
+  let pendingDraw = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  // ----- task rules (the same as specx.py) -----
+  const priorityOf = (t) => t.priority || "medium";
+  function rankOrder(list) {
+    return list
+      .map((task, index) => ({ task, index }))
+      .sort((a, b) => {
+        const ra = a.task.rank, rb = b.task.rank;
+        if (ra == null || rb == null) return ra == null && rb == null ? a.index - b.index : ra == null ? 1 : -1;
+        return ra - rb || a.index - b.index;
+      })
+      .map((e) => e.task);
+  }
+  function newestFirst(list) {
+    return list
+      .map((task, index) => ({ task, index }))
+      .sort((a, b) => (b.task.updated || "").localeCompare(a.task.updated || "") || a.index - b.index)
+      .map((e) => e.task);
+  }
+  function bandOf(tasks, status, priority) {
+    const members = tasks.filter((t) => t.status === status && priorityOf(t) === priority);
+    return status === "done" ? newestFirst(members) : rankOrder(members);
+  }
+  const safeLink = (v) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
+
+  // Band move (BOARD-R10, R11): renumber the old band, insert at the position, renumber the new band.
+  function bandMove(tasks, id, priority, rank) {
+    const task = tasks.find((t) => t.id === id);
+    bandOf(tasks, task.status, priorityOf(task)).filter((t) => t !== task).forEach((t, i) => (t.rank = i + 1));
+    const members = bandOf(tasks, task.status, priority).filter((t) => t !== task);
+    if (rank < 1 || rank > members.length + 1) throw new Error("rank is out of range.");
+    members.splice(rank - 1, 0, task);
+    task.priority = priority;
+    members.forEach((t, i) => (t.rank = i + 1));
+  }
+  // Queue move (BOARD-D9): keep the priority, append to the To do band, renumber the draft band.
+  function queueMove(tasks, id) {
+    const task = tasks.find((t) => t.id === id);
+    const pri = priorityOf(task);
+    const count = bandOf(tasks, "todo", pri).length;
+    bandOf(tasks, "draft", pri).filter((t) => t !== task).forEach((t, i) => (t.rank = i + 1));
+    task.rank = count + 1;
+    task.status = "todo";
+  }
+
+  // ----- files -----
+  async function readTasks() {
+    const handle = await dir.getFileHandle("tasks.json");
+    const file = await handle.getFile();
+    if (file.lastModified === lastSeen) return false;
+    data = JSON.parse(await file.text());
+    lastSeen = file.lastModified;
+    return true;
+  }
+  async function writeTasks(next) {
+    const handle = await dir.getFileHandle("tasks.json");
+    const writable = await handle.createWritable();
+    await writable.write(JSON.stringify(next, null, 2) + "\n");
+    await writable.close();
+    lastSeen = (await handle.getFile()).lastModified;
+    data = next;
+  }
+  async function specApproved(specPath) {
+    try {
+      const parts = String(specPath).split("/");
+      const name = parts.pop();
+      let folder = dir;
+      for (const part of parts) folder = await folder.getDirectoryHandle(part);
+      const text = await (await (await folder.getFileHandle(name)).getFile()).text();
+      const lines = text.split(/\r?\n/);
+      if (lines[0].trim() !== "---") return false;
+      const end = lines.findIndex((line, i) => i > 0 && line.trim() === "---");
+      return end > 0 && lines.slice(1, end).some((line) => line.trim() === "status: approved");
+    } catch {
+      return false;
+    }
+  }
+
+  // ----- moves -----
+  function toast(message) {
+    $("toast").textContent = message || "";
+  }
+  function refusal(task, targetStatus) {
+    if (task.status === "done" || task.status === "cancelled") return "Done and cancelled tasks do not move.";
+    if (targetStatus === task.status) return null;
+    if (task.status === "draft" && targetStatus === "todo") return null;
+    return "Status changes use the command line.";
+  }
+  async function move(id, target) {
+    const task = data.tasks.find((t) => t.id === id);
+    if (!task) return;
+    if (!dir) return toast("Saving needs Chrome or Edge and a .specx folder.");
+    const message = refusal(task, target.status);
+    if (message) return toast(message);
+    if (task.status === "draft" && target.status === "todo") {
+      if (!(await specApproved(task.spec))) {
+        return toast("Only a draft task with an approved spec can move to To do.");
+      }
+    }
+    const next = structuredClone(data);
+    try {
+      if (task.status === "draft" && target.status === "todo") queueMove(next.tasks, id);
+      else bandMove(next.tasks, id, target.priority, target.index + 1);
+    } catch (error) {
+      return toast(error.message);
+    }
+    const stamp = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    for (const before of data.tasks) {
+      const after = next.tasks.find((t) => t.id === before.id);
+      const changes = [];
+      for (const field of ["status", "priority", "rank"]) {
+        const a = field === "priority" ? priorityOf(before) : before[field];
+        const b = field === "priority" ? priorityOf(after) : after[field];
+        if (a !== b) changes.push(`${field}: ${a == null ? "none" : a} -> ${b}`);
+      }
+      if (changes.length) {
+        after.updated = stamp;
+        after.log = [...(after.log || []), ...changes.map((text) => ({ time: stamp, text: `${text} (board)` }))];
+      }
+    }
+    busy = true;
+    try {
+      // Re-read first: the LLM may have written the file since the last poll.
+      if (await readTasks()) throw new Error("tasks.json changed. Drag the task again.");
+      await writeTasks(next);
+      toast("");
+    } catch (error) {
+      toast("The board could not save the change: " + error.message);
+    } finally {
+      busy = false;
+    }
+    draw();
+  }
+
+  // ----- drawing -----
+  function cardNode(task) {
+    const classes = ["card"];
+    if (task.status === "blocked") classes.push("blocked");
+    const node = el("article", classes.join(" "));
+    node.draggable = true;
+    node.tabIndex = 0;
+    node.dataset.id = task.id;
+    node.setAttribute("aria-label", task.id);
+    node.appendChild(el("div", "id", task.id + (task.milestone ? "  ·  " + task.milestone : "")));
+    node.appendChild(el("div", "title", task.title || "(no title)"));
+    if (task.agent) node.appendChild(el("div", "line", "Agent " + task.agent));
+    if (task.depends_on && task.depends_on.length) node.appendChild(el("div", "line", "Waits for " + task.depends_on.join(", ")));
+    const url = safeLink(task.pr);
+    if (url) {
+      const line = el("div", "line");
+      const link = el("a", null, "Pull request");
+      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      line.appendChild(link);
+      node.appendChild(line);
+    } else if (task.pr) {
+      node.appendChild(el("div", "line", "PR " + task.pr));
+    }
+    return node;
+  }
+  function bandNode(tasks, status, priority, label) {
+    const band = el("div", "band");
+    band.dataset.status = status;
+    band.dataset.priority = priority;
+    const head = el("div", "band-label");
+    head.appendChild(el("span", "dot " + priority));
+    head.appendChild(document.createTextNode(label));
+    band.appendChild(head);
+    const members = bandOf(tasks, status, priority);
+    for (const task of members) band.appendChild(cardNode(task));
+    return band;
+  }
+  function draw() {
+    if (busy) { pendingDraw = true; return; }
+    pendingDraw = false;
+    const tasks = data.tasks || [];
+    const lanes = $("lanes");
+    lanes.replaceChildren();
+    for (const [status, label] of LANES) {
+      const lane = el("section", "lane");
+      lane.setAttribute("aria-label", label);
+      const head = el("div", "lane-head");
+      head.appendChild(el("h2", null, label));
+      head.appendChild(el("span", "count", tasks.filter((t) => t.status === status).length));
+      lane.appendChild(head);
+      for (const [priority, plabel] of PRIORITIES) lane.appendChild(bandNode(tasks, status, priority, plabel));
+      if (!tasks.some((t) => t.status === status)) lane.appendChild(el("div", "empty", "Nothing here."));
+      lanes.appendChild(lane);
+    }
+    const cancelled = tasks.filter((t) => t.status === "cancelled");
+    const details = el("details", "cancelled");
+    details.appendChild(el("summary", null, `Cancelled (${cancelled.length})`));
+    for (const task of cancelled) details.appendChild(cardNode(task));
+    lanes.appendChild(details);
+    const busyTasks = tasks.filter((t) => t.status === "in-progress");
+    const working = $("working");
+    working.replaceChildren();
+    if (busyTasks.length) {
+      working.appendChild(el("strong", null, "Working now: "));
+      working.appendChild(document.createTextNode(busyTasks.map((t) => `${t.agent || "unassigned"} → ${t.id}`).join("   ")));
+    }
+  }
+  function status(text) {
+    $("status").textContent = text;
+  }
+  function stamp() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  // ----- drag and keyboard -----
+  let dragging = null;
+  function bandUnder(event) {
+    const target = event.target.closest ? event.target.closest(".band") : null;
+    return target;
+  }
+  function dropIndex(band, y, skipId) {
+    const centres = [...band.querySelectorAll(".card")].filter((c) => c.dataset.id !== skipId).map((c) => {
+      const box = c.getBoundingClientRect();
+      return box.top + box.height / 2;
+    });
+    return centres.filter((c) => y > c).length;
+  }
+  function clearOver() {
+    document.querySelectorAll(".band.over").forEach((b) => b.classList.remove("over"));
+  }
+  $("lanes").addEventListener("dragstart", (event) => {
+    const card = event.target.closest(".card");
+    if (!card) return;
+    dragging = card.dataset.id;
+    busy = true;
+    card.classList.add("dragging");
+    event.dataTransfer.setData("text/plain", dragging);
+    event.dataTransfer.effectAllowed = "move";
+  });
+  $("lanes").addEventListener("dragover", (event) => {
+    const band = bandUnder(event);
+    if (!band || !dragging) return;
+    event.preventDefault();
+    if (!band.classList.contains("over")) { clearOver(); band.classList.add("over"); }
+  });
+  $("lanes").addEventListener("drop", async (event) => {
+    const band = bandUnder(event);
+    if (!band || !dragging) return;
+    event.preventDefault();
+    const id = dragging;
+    const index = dropIndex(band, event.clientY, id);
+    clearOver();
+    dragging = null;
+    busy = false;
+    document.querySelectorAll(".card.dragging").forEach((c) => c.classList.remove("dragging"));
+    await move(id, { status: band.dataset.status, priority: band.dataset.priority, index });
+  });
+  $("lanes").addEventListener("dragend", () => {
+    dragging = null;
+    busy = false;
+    clearOver();
+    document.querySelectorAll(".card.dragging").forEach((c) => c.classList.remove("dragging"));
+    if (pendingDraw) draw();
+  });
+  const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+  $("lanes").addEventListener("keydown", async (event) => {
+    const card = event.target.closest ? event.target.closest(".card") : null;
+    if (!card || !event.altKey || !ARROWS[event.key]) return;
+    event.preventDefault();
+    const task = data.tasks.find((t) => t.id === card.dataset.id);
+    if (!task) return;
+    const refused = refusal(task, task.status);
+    if (refused) return toast(refused);
+    const pri = priorityOf(task);
+    const band = bandOf(data.tasks, task.status, pri);
+    const at = band.indexOf(task);
+    const direction = ARROWS[event.key];
+    if (direction === "up" || direction === "down") {
+      const to = direction === "up" ? at - 1 : at + 1;
+      if (to < 0 || to >= band.length) return;
+      return move(task.id, { status: task.status, priority: pri, index: to });
+    }
+    const levels = PRIORITIES.map((p) => p[0]);
+    const next = levels[levels.indexOf(pri) + (direction === "left" ? -1 : 1)];
+    if (!next) return;
+    const size = bandOf(data.tasks, task.status, next).filter((t) => t !== task).length;
+    return move(task.id, { status: task.status, priority: next, index: Math.min(at, size) });
+  });
+
+  // ----- connecting to the folder -----
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("specx-board", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("handles");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function saveHandle(handle) {
+    try {
+      const db = await openDb();
+      db.transaction("handles", "readwrite").objectStore("handles").put(handle, "specx");
+    } catch { /* the browser may refuse; the user picks the folder again */ }
+  }
+  async function loadHandle() {
+    try {
+      const db = await openDb();
+      return await new Promise((resolve) => {
+        const request = db.transaction("handles").objectStore("handles").get("specx");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  }
+  async function connect(handle) {
+    dir = handle;
+    await readTasks();
+    await saveHandle(handle);
+    $("connect").hidden = true;
+    $("allow").hidden = true;
+    status(`Live · ${dir.name} · checked ${stamp()}`);
+    draw();
+  }
+  async function poll() {
+    if (!dir || busy) return;
+    try {
+      if (await readTasks()) {
+        draw();
+        status(`Live · ${dir.name} · updated ${stamp()}`);
+      }
+    } catch (error) {
+      status("Could not read tasks.json: " + error.message);
+    }
+  }
+
+  async function start() {
+    if (!("showDirectoryPicker" in window)) {
+      status("Read only. Saving needs Chrome or Edge. Open a tasks.json file to view the board.");
+      $("open-file-label").hidden = false;
+      $("open-file").addEventListener("change", async () => {
+        const file = $("open-file").files[0];
+        if (!file) return;
+        try {
+          data = JSON.parse(await file.text());
+          draw();
+          status(`Read only · ${file.name}`);
+        } catch (error) {
+          toast("Could not read the file: " + error.message);
+        }
+      });
+      return;
+    }
+    $("connect").hidden = false;
+    $("connect").addEventListener("click", async () => {
+      try {
+        const handle = await window.showDirectoryPicker({ mode: "readwrite", id: "specx" });
+        await connect(handle);
+      } catch (error) {
+        if (error.name !== "AbortError") toast("Could not open the folder: " + error.message);
+      }
+    });
+    const saved = await loadHandle();
+    if (saved) {
+      const permission = await saved.queryPermission({ mode: "readwrite" });
+      if (permission === "granted") {
+        await connect(saved);
+      } else {
+        $("connect").hidden = true;
+        $("allow").hidden = false;
+        status("Allow saving to continue.");
+        $("allow").addEventListener("click", async () => {
+          if ((await saved.requestPermission({ mode: "readwrite" })) === "granted") await connect(saved);
+        });
+      }
+    } else {
+      status("Open the .specx folder of this project to view and change the board.");
+    }
+    setInterval(poll, REFRESH_MS);
+  }
+
+  if (typeof document !== "undefined" && !window.__specxNoStart) start();
+  window.SpecxBoard = { bandOf, bandMove, queueMove, rankOrder, safeLink, refusal };
+})();
+</script>
+</body>
+</html>

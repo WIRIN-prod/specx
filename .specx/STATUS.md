@@ -12,11 +12,7 @@ Where the project stands, for the user to read at a glance. The main session upd
 
 ## Now
 
-The board is one page the user opens: `.specx/board/index.html`. It has no server (BOARD-D13, spec version 5, plugin 2.8.0, task BOARD-T10). `specx.py render` writes it. Moves are withdrawn. Changes go through `specx.py task set`.
-
-The board reads `.specx/tasks.json` in the page (BOARD-T9, spec version 4, plugin 2.7.0). Moves still go through `specx.py board` on port 8787. BOARD-T9 is in one pull request, for your review.
-
-The task board (BOARD) is built. All eight tasks, BOARD-T1 to BOARD-T8, are in one pull request, for your review. Nothing is merged. The plugin version is 2.6.0. The board is a TypeScript page built to `plugins/specx/board/index.js`, with a local server (`specx.py board`, port 8787). The page moves cards by drag and by keyboard. The Node and Playwright versions are in the BOARD spec, section 12, item 7 and item 8. The assumptions are in section 12 of the BOARD spec.
+The board is one HTML page: `plugins/specx/board/board.html`. It has no server and no build step (BOARD-D14, spec version 6, plugin 2.10.0, task BOARD-T11). It reads and writes `.specx/tasks.json`, and it reads the file every 2 seconds. Saving needs Chrome or Edge. Other browsers show the board read only. BOARD-T11 is in one pull request, for your review. Nothing is merged. The earlier board work, BOARD-T3 to BOARD-T10, is superseded.
 
 Task worktrees are now created at `.specx/<task-id>` in the project and removed when the task is complete (ROOT-D59, ROOT-T21). ROOT-T21 merged in [#25](https://github.com/WIRIN-prod/specx/pull/25).
 
@@ -24,7 +20,10 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 
 ## Waiting on you
 
-- Approve the pull request for BOARD-T10. It replaces the server and the move code of PR #42 and PR #43. Close PR #43 when you approve it. Approval also approves the removal of approved tests (BOARD spec, section 12, item 3).
+- Approve BOARD spec version 6 in `.specx/task-board/spec.md`. Its status is `draft` until you approve it. Its decision BOARD-D14 holds your words of 2026-12-06.
+- Answer BOARD-D15 in the spec. Rule §5 says status changes go only through `specx.py task set`. The board moves a draft task to To do by writing `tasks.json`.
+- Check the folder picker by hand in Chrome or Edge. The automated tests use a mock folder, so the real picker is not tested.
+- Approve the pull request for BOARD-T11, and close PR #44 (BOARD-T10). It is superseded by BOARD-T11.
 - The specx:quick skill needs your decision on the approval rule. See the question in the chat.
 - Approve the board pull request for BOARD-T9 (spec version 4). It changes the board to read `tasks.json` with `fetch`. A page opened from a file shows only a message. PR #42 (BOARD-T1 to T8) is merged; this PR replaces its page code.
 - Review the BOARD assumptions in `.specx/task-board/spec.md`, section 12. Item 7 adds `@types/node`, which the spec did not list.

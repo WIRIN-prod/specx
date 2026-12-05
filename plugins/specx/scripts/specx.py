@@ -7,8 +7,7 @@ Commands:
   gitignore  write the managed .gitignore block for the commit choice
   validate   check tasks.json against the specs and the dependency graph
   wave       print the tasks that can be built now, as JSON
-  task set   update one task, validate, log the change, and re-render the board
-  render     write the board page, .specx/board/index.html, with the current tasks
+  task set   update one task, validate, and log the change
 """
 import argparse
 import fcntl
@@ -105,7 +104,7 @@ def cmd_gitignore(args):
     if args.commit == "yes":
         if ".specx/" in outside or ".specx" in outside:
             raise SpecxError("Remove the line `.specx/` from .gitignore. It hides the record from git.")
-        block = [GATE_BEGIN, ".specx/worktrees/", ".specx/board/", GATE_END]
+        block = [GATE_BEGIN, ".specx/worktrees/", GATE_END]
     else:
         block = [GATE_BEGIN, ".specx/", GATE_END]
     while lines and lines[-1] == "":
@@ -289,35 +288,7 @@ def cmd_task_set(args):
         if found:
             raise SpecxError("\n".join(found))
         write_json_atomic(os.path.join(specx_dir(args.root), "tasks.json"), data)
-    render(args.root)
     print(json.dumps(task, indent=2, ensure_ascii=False))
-
-
-def render(root):
-    """Write .specx/board/index.html: the prebuilt page with the current tasks inside it. No server is needed."""
-    data = read_tasks(root)
-    board = os.path.join(specx_dir(root), "board")
-    os.makedirs(board, exist_ok=True)
-    with open(os.path.join(PLUGIN, "board", "index.js"), encoding="utf-8") as f:
-        app = f.read()
-    with open(os.path.join(PLUGIN, "board", "index.html"), encoding="utf-8") as f:
-        template = f.read()
-    if "</script" in app.lower():
-        raise SpecxError("The board script contains </script. Rebuild the board page.")
-    payload = {"generatedAt": now(), "tasks": data["tasks"]}
-    # A "<" in the data becomes \u003c, so the task text cannot end the script element.
-    data_json = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
-    html = template.replace("__SPECX_APP__", app, 1).replace("__SPECX_DATA__", data_json, 1)
-    path = os.path.join(board, "index.html")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(html)
-    os.replace(tmp, path)
-    return path
-
-
-def cmd_render(args):
-    print("board: " + render(args.root))
 
 
 def build_parser():
@@ -331,7 +302,6 @@ def build_parser():
     g.set_defaults(func=cmd_gitignore)
     sub.add_parser("validate").set_defaults(func=cmd_validate)
     sub.add_parser("wave").set_defaults(func=cmd_wave)
-    sub.add_parser("render").set_defaults(func=cmd_render)
     t = sub.add_parser("task")
     ts = t.add_subparsers(dest="task_command", required=True)
     s = ts.add_parser("set")
