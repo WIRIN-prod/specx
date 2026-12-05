@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title>SpecX board</title>
 <style>
   /* Tokens follow the itsaplan design (DESIGN.md, apps/web/src/app/globals.css): OKLCH greys, borderless surfaces. */
@@ -161,6 +161,8 @@
 
   let dir = null;          // FileSystemDirectoryHandle of the .specx folder
   let data = null;         // the parsed tasks.json
+  let lastScriptText = null; // the last board/tasks.js data drawn, as text
+  let scriptLoading = false;
   let lastSeen = null;     // lastModified of the file we last read or wrote
   let busy = false;        // true while a drag or a save runs; the page does not redraw then
   let pendingDraw = false;
@@ -227,6 +229,33 @@
     lastSeen = file.lastModified;
     return true;
   }
+  // A script tag loads board/tasks.js from a local page with no prompt. The new tag forces a reload.
+  function loadScriptData() {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      window.SPECX_TASKS = undefined;
+      script.src = "tasks.js?t=" + Date.now();
+      script.onload = () => { script.remove(); resolve(window.SPECX_TASKS || null); };
+      script.onerror = () => { script.remove(); resolve(null); };
+      document.body.appendChild(script);
+    });
+  }
+  async function pollScript() {
+    if (dir || busy || scriptLoading) return;
+    scriptLoading = true;
+    try {
+      const next = await loadScriptData();
+      if (!next) return;
+      const text = JSON.stringify(next);
+      if (text === lastScriptText) return;
+      lastScriptText = text;
+      data = next;
+      draw();
+      status(`Showing board/tasks.js · updated ${stamp()}`);
+    } finally {
+      scriptLoading = false;
+    }
+  }
   async function writeTasks(next) {
     const handle = await dir.getFileHandle("tasks.json");
     const writable = await handle.createWritable();
@@ -234,6 +263,13 @@
     await writable.close();
     lastSeen = (await handle.getFile()).lastModified;
     data = next;
+    // The board script copy keeps the same data, so the page can show it with no prompt.
+    const boardDir = await dir.getDirectoryHandle("board", { create: true });
+    const js = await boardDir.getFileHandle("tasks.js", { create: true });
+    const jsWritable = await js.createWritable();
+    await jsWritable.write("window.SPECX_TASKS = " + JSON.stringify(next, null, 2) + ";\n");
+    await jsWritable.close();
+    lastScriptText = JSON.stringify(next);
   }
   async function specApproved(specPath) {
     try {
@@ -493,7 +529,8 @@
     draw();
   }
   async function poll() {
-    if (!dir || busy) return;
+    if (!dir) return pollScript();
+    if (busy) return;
     try {
       if (await readTasks()) {
         draw();
@@ -505,8 +542,10 @@
   }
 
   async function start() {
+    await pollScript();
+    setInterval(poll, REFRESH_MS);
     if (!("showDirectoryPicker" in window)) {
-      status("Read only. Saving needs Chrome or Edge. Open a tasks.json file to view the board.");
+      if (!data) status("Read only. Saving needs Chrome or Edge. Open a tasks.json file to view the board.");
       $("open-file-label").hidden = false;
       $("open-file").addEventListener("change", async () => {
         const file = $("open-file").files[0];
@@ -543,10 +582,9 @@
           if ((await saved.requestPermission({ mode: "readwrite" })) === "granted") await connect(saved);
         });
       }
-    } else {
+    } else if (!data) {
       status("Open the .specx folder of this project to view and change the board.");
     }
-    setInterval(poll, REFRESH_MS);
   }
 
   if (typeof document !== "undefined" && !window.__specxNoStart) start();

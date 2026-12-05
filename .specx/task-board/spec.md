@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 11
+version: 12
 parent: ROOT
 depends_on: []
 ---
@@ -82,6 +82,8 @@ Observed at version 6, on branch `specx/board-html`.
 | BOARD-R24 | Functional | WHEN the user presses Alt and an arrow key on a focused card, THE SYSTEM SHALL move the card as a drop does. | BOARD-D3 |
 | BOARD-R25 | Functional | IF a task is done or cancelled, THEN THE SYSTEM SHALL NOT move it. | BOARD-D3 |
 | BOARD-R27 | Functional | WHEN the scaffold runs and `.specx/board/board.html` does not exist, THE SYSTEM SHALL copy the plugin page to `.specx/board/board.html`. WHEN `/specx:board` runs, THE SYSTEM SHALL copy the plugin page over `.specx/board/board.html`. | BOARD-D17 |
+| BOARD-R28 | Functional | WHEN the page opens, THE SYSTEM SHALL show the tasks of `board/tasks.js` with no folder prompt. WHILE no folder is open, THE SYSTEM SHALL reload `tasks.js` every 2000 ms. | BOARD-D18 |
+| BOARD-R29 | Functional | WHEN the user saves a move, THE SYSTEM SHALL write `tasks.json` and `board/tasks.js` with the same data. | BOARD-D18 |
 | BOARD-R26 | Functional | THE SYSTEM SHALL open in a browser with no package, runtime, or server installed, and SHALL load no file from another address. | User, 2026-12-06: "the user can just use a browser to view it instead of requiring packages" |
 
 Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions also withdrew BOARD-R12 to BOARD-R24, BOARD-R27 to BOARD-R29, and BOARD-R33 of version 2, by BOARD-D13.
@@ -293,7 +295,7 @@ The poll interval is 2000 ms (BOARD-R18). No other setting.
 | Data loss | Two writers overwrite each other | Re-read before write, and refuse on change (BOARD-R21) | BOARD-AC10 |
 | Elevation of privilege | The page writes files outside `.specx` | The page uses only the handle the user gave (BOARD-R17) | Code review, not automated |
 
-**Content security policy.** The page sets `default-src 'none'`, with `script-src 'unsafe-inline'` and `style-src 'unsafe-inline'`. The page is one file, so its script and styles are inline. No other source is allowed. `img-src data:` is allowed. Reason: BOARD-R14.
+**Content security policy.** The page sets `default-src 'none'`, with `script-src 'self' 'unsafe-inline'` and `style-src 'unsafe-inline'`. `'self'` lets the page load `board/tasks.js` from its own folder, and no other script. The page is one file, so its script and styles are inline. No other source is allowed. `img-src data:` is allowed. Reason: BOARD-R14.
 
 **Input.** The page reads `tasks.json` and the user's file choice. It has no text input.
 
@@ -460,6 +462,16 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Answer:** "the HTML should be created where the task json is" (user, 2026-12-06). Selected: option 1.
 - **Affects:** BOARD-R27, §6.5, §6.13
 - **Amended:** "Keep the HTML in the .specx/board folder, i have shared the folder over the network so it will work for me" (user, 2026-12-06). The page is `.specx/board/board.html`. The user mounts the project folder over the network, and the browser opens the mounted copy. This answers the open point of the remote machine.
+
+### BOARD-D18: Show the board with no folder prompt
+
+- **Status:** answered (2026-12-06)
+- **Question:** A page opened from a file cannot read `tasks.json` without a folder prompt. Should the page read a `board/tasks.js` copy with a script tag instead, so the tasks show with no prompt?
+- **Options:**
+  1. Yes. The page loads `board/tasks.js`. The agent writes it after each change to `tasks.json`, and each save writes it too. Saving still needs the folder.
+  2. No. Keep the folder prompt.
+- **Answer:** "Yes do it, and instead of pushing it to a PR directly do it here so we can test and then we can raise the PR and make it live in production after the local review" (user, 2026-12-06). Selected: option 1. The work stays local until the user reviews it.
+- **Affects:** BOARD-R28, BOARD-R29, §6.8, rule §5
 
 ### BOARD-D16: Remove the task set command
 
@@ -769,3 +781,4 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 7 | 2026-12-06 | Rule §5 changed: the LLM edits `tasks.json` directly, and no Python code updates it (BOARD-D15). | user, "LLM Updates the task.json and no python code is used to update it" |
 | 10 | 2026-12-06 | The page is copied to `.specx/board/board.html` by the scaffold and by `/specx:board` (BOARD-R27, BOARD-D17). | user, "the HTML should be created where the task json is" |
 | 11 | 2026-12-06 | The page moves to `.specx/board/board.html` (BOARD-D17 amended). The user shares the folder over the network. | user, "Keep the HTML in the .specx/board folder, i have shared the folder over the network so it will work for me" |
+| 12 | 2026-12-06 | The page shows `board/tasks.js` with no prompt, and each save writes it (BOARD-R28, BOARD-R29, BOARD-D18). | user, "Yes do it" |

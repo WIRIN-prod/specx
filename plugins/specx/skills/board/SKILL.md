@@ -10,13 +10,14 @@ Board opens the task board for this project. The page reads and writes `.specx/t
 ## Steps
 
 1. Copy the current page into the project: `mkdir -p .specx/board && cp "${CLAUDE_PLUGIN_ROOT}/board/board.html" .specx/board/board.html`. The copy overwrites the old page, so the board always matches the plugin version.
-2. Open `.specx/board/board.html` in the user's browser. Nothing else needs to run: no Python, no Node, and no package.
+2. Write `.specx/board/tasks.js` from `.specx/tasks.json`, as rule §5 says. The text is `window.SPECX_TASKS = `, the same JSON, then `;`.
+3. Open `.specx/board/board.html` in the user's browser. Nothing else needs to run: no Python, no Node, and no package.
    - Linux: run `xdg-open .specx/board/board.html`.
    - macOS: run `open .specx/board/board.html`.
    - If neither command exists, show the path and tell the user to open it.
-3. Tell the user to click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once for permission to read and write it. The browser must run on the machine that holds the `.specx` folder.
-4. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
-5. Tell the user that the page reads `tasks.json` every 2 seconds, and that a move in the page writes the file.
+4. Tell the user that the page shows the tasks at once. To save a move, click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once for permission to read and write it. The browser must run on the machine that holds the `.specx` folder.
+5. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
+6. Tell the user that the page reloads `tasks.js` every 2 seconds. With the folder open, it reads `tasks.json` and writes both files on a move.
 
 ## Rules for board
 

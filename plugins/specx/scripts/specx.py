@@ -185,7 +185,25 @@ def problems(root, data):
             if d not in by_id:
                 out.append(f"{tid} depends on {d}, which is not in tasks.json.")
     out.extend(cycle_problems(by_id))
+    out.extend(board_script_problems(root, data))
     return out
+
+
+BOARD_PREFIX = "window.SPECX_TASKS = "
+
+
+def board_script_problems(root, data):
+    # The board page reads board/tasks.js, so it must hold the same data as tasks.json.
+    path = os.path.join(specx_dir(root), "board", "tasks.js")
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        body = f.read().strip()
+    try:
+        same = body.startswith(BOARD_PREFIX) and body.endswith(";") and json.loads(body[len(BOARD_PREFIX):-1]) == data
+    except ValueError:
+        same = False
+    return [] if same else ["board/tasks.js is out of date with tasks.json. Write it again from tasks.json."]
 
 
 def cycle_problems(by_id):

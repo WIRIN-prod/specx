@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -35,12 +37,15 @@ function installFolder(options: { initial: Files; withPicker: boolean }) {
   const folder = (prefix: string): any => ({
     kind: "directory",
     name: prefix ? prefix.split("/").pop() : ".specx",
-    async getFileHandle(name: string) {
+    async getFileHandle(name: string, options?: { create?: boolean }) {
       const full = prefix ? `${prefix}/${name}` : name;
-      if (!store[full]) throw new DOMException("missing", "NotFoundError");
+      if (!store[full]) {
+        if (!options?.create) throw new DOMException("missing", "NotFoundError");
+        store[full] = { text: "", mtime: 0 };
+      }
       return fileHandle(full);
     },
-    async getDirectoryHandle(name: string) {
+    async getDirectoryHandle(name: string, _options?: { create?: boolean }) {
       return folder(prefix ? `${prefix}/${name}` : name);
     },
     async queryPermission() { return "granted"; },
@@ -213,4 +218,47 @@ test("AC14 refuses to move a done task", async ({ page }) => {
   await card(page, "AUTH-T1").dragTo(band(page, "todo", "medium"));
   await expect(page.locator("#toast")).toHaveText("Done and cancelled tasks do not move.");
   expect((await readTasks(page))[0].status).toBe("done");
+});
+
+// A real folder layout for the no-prompt tests: board.html and tasks.js side by side, as in .specx/board/.
+const boardFolders: string[] = [];
+test.afterAll(() => {
+  for (const dir of boardFolders) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function makeBoardFolder(files: Files): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "specx-board-"));
+  boardFolders.push(dir);
+  fs.copyFileSync(path.resolve(__dirname, "..", "board.html"), path.join(dir, "board.html"));
+  fs.writeFileSync(path.join(dir, "tasks.js"), `window.SPECX_TASKS = ${files["tasks.json"]};\n`);
+  return dir;
+}
+
+test("AC15 shows board/tasks.js with no folder prompt", async ({ page }) => {
+  const dir = makeBoardFolder(project([task("AUTH-T1", "todo", { priority: "urgent", rank: 1 })]));
+  await page.goto(pathToFileURL(path.join(dir, "board.html")).href);
+  await expect(card(page, "AUTH-T1")).toBeVisible();
+  await expect(page.locator("#status")).toContainText("Showing board/tasks.js");
+});
+
+test("AC16 shows a change written to board/tasks.js within 4 seconds", async ({ page }) => {
+  const dir = makeBoardFolder(project([task("AUTH-T1", "todo", { priority: "medium", rank: 1 })]));
+  await page.goto(pathToFileURL(path.join(dir, "board.html")).href);
+  await expect(card(page, "AUTH-T1")).toBeVisible();
+  const changed = project([task("AUTH-T1", "todo", { priority: "medium", rank: 1, title: "Changed in tasks.js" })]);
+  fs.writeFileSync(path.join(dir, "tasks.js"), `window.SPECX_TASKS = ${changed["tasks.json"]};\n`);
+  await expect(card(page, "AUTH-T1")).toContainText("Changed in tasks.js", { timeout: 4000 });
+});
+
+test("AC17 writes board/tasks.js with the same data on every move", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+  ]));
+  await card(page, "AUTH-T2").dragTo(band(page, "todo", "urgent"));
+  await expect.poll(async () => (await readTasks(page)).find((t) => t.id === "AUTH-T2").priority).toBe("urgent");
+  const written = await page.evaluate(() => (window as any).__specxRead("board/tasks.js"));
+  expect(written.startsWith("window.SPECX_TASKS = ")).toBe(true);
+  const data = JSON.parse(written.slice("window.SPECX_TASKS = ".length, -2));
+  expect(data.tasks.find((t: { id: string }) => t.id === "AUTH-T2").priority).toBe("urgent");
 });

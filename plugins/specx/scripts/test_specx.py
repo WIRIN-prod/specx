@@ -202,6 +202,21 @@ class CliTest(unittest.TestCase):
         self.assertEqual(copied, read_text(os.path.join(PLUGIN, "board", "board.html")))
         self.assertTrue(os.path.exists(os.path.join(root, ".specx", "tasks.json")))
 
+    def test_validate_checks_board_js_against_tasks_json(self):
+        root = make_project([task("AUTH-T1", "todo")])
+        os.makedirs(os.path.join(root, ".specx", "board"))
+        path = os.path.join(root, ".specx", "board", "tasks.js")
+        data = json.loads(read_text(os.path.join(root, ".specx", "tasks.json")))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("window.SPECX_TASKS = " + json.dumps(data, indent=2) + ";\n")
+        code, _, err = run(root, "validate")
+        self.assertEqual(code, 0, err)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('window.SPECX_TASKS = {"version": 1, "tasks": []};\n')
+        code, _, err = run(root, "validate")
+        self.assertEqual(code, 1)
+        self.assertIn("board/tasks.js is out of date with tasks.json", err)
+
     def test_render_command_is_gone(self):
         root = make_project([task("AUTH-T1", "done", files=[])])
         with self.assertRaises(SystemExit):

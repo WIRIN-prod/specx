@@ -15,7 +15,7 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 
 ## The board
 
-The board is one HTML page, `.specx/board/board.html`. The scaffold copies it from the plugin, and `/specx:board` refreshes the copy. It has no server and no build step. Open it in Chrome or Edge, choose the `.specx` folder once, and the page reads and writes `.specx/tasks.json`. It shows each status column, its priority bands (urgent, high, medium, low), which agent works on which task, its branch, and its pull request. It reads the file every 2 seconds, so changes by agents show up live. It makes no network request. Firefox and Safari show the board read only. Drag a card to change its priority or order, and drag a draft task into To do once its spec is approved.
+The board is one HTML page, `.specx/board/board.html`, with its data in `.specx/board/tasks.js`. The scaffold copies the page from the plugin, and `/specx:board` refreshes the copy. The page shows the data at once, with no prompt. It has no server and no build step. Open it in Chrome or Edge, choose the `.specx` folder once, and the page reads and writes `.specx/tasks.json`. It shows each status column, its priority bands (urgent, high, medium, low), which agent works on which task, its branch, and its pull request. It reads the file every 2 seconds, so changes by agents show up live. It makes no network request. Firefox and Safari show the board read only. Drag a card to change its priority or order, and drag a draft task into To do once its spec is approved.
 
 ## Where SpecX keeps its files
 
@@ -25,7 +25,8 @@ The board is one HTML page, `.specx/board/board.html`. The scaffold copies it fr
   RULES.md        the rules
   spec.md         the root spec; each feature folder has its own spec.md
   tasks.json      every task; the board page reads and writes it
-  board/board.html  the board page, next to tasks.json
+  board/board.html  the board page
+  board/tasks.js    the board data, a copy of tasks.json
   worktrees/      open task worktrees (never committed)
 ```
 
