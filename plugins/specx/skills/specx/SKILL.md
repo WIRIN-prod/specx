@@ -14,6 +14,7 @@ SpecX plans and builds software with AI agents. The user decides. The agent exec
 | `/specx:init` | Create `.specx`, save the models and the commit choice, record the phase roadmap, open the board. |
 | `/specx:plan` | Write one feature spec, with its tasks, for the user to approve. |
 | `/specx:execute` | Build every approved task in parallel waves. Stop when all are built. |
+| `/specx:quick` | Take one small feature from spec to pull request in one run. One approval point for the spec. |
 | `/specx:board` | Open the task board in the browser, with its live status. |
 | `/specx:review` | Check each finished task and each milestone, with tests and security checks. |
 
