@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 9
+version: 10
 parent: ROOT
 depends_on: []
 ---
@@ -17,7 +17,7 @@ The phase spec for the SpecX task board. Its decisions are ROOT-D60 to ROOT-D78 
 
 **In scope:**
 
-- A plain HTML page, `plugins/specx/board/board.html`, with inline CSS and JavaScript. It has no build step and no server (BOARD-D14).
+- A plain HTML page, `.specx/board.html`, copied by the scaffold from `plugins/specx/board/board.html`, with inline CSS and JavaScript. It has no build step and no server (BOARD-D14).
 - Status lanes, priority bands, and cards, styled like the itsaplan board.
 - Drag and drop, and keyboard moves, for priority and rank.
 - Saving by writing `.specx/tasks.json` in the browser, with the File System Access API (BOARD-D14).
@@ -81,6 +81,7 @@ Observed at version 6, on branch `specx/board-html`.
 | BOARD-R23 | Functional | WHILE the user drags a card, THE SYSTEM SHALL NOT redraw the lanes. | BOARD-D14 |
 | BOARD-R24 | Functional | WHEN the user presses Alt and an arrow key on a focused card, THE SYSTEM SHALL move the card as a drop does. | BOARD-D3 |
 | BOARD-R25 | Functional | IF a task is done or cancelled, THEN THE SYSTEM SHALL NOT move it. | BOARD-D3 |
+| BOARD-R27 | Functional | WHEN the scaffold runs and `.specx/board.html` does not exist, THE SYSTEM SHALL copy the plugin page to `.specx/board.html`. WHEN `/specx:board` runs, THE SYSTEM SHALL copy the plugin page over `.specx/board.html`. | BOARD-D17 |
 | BOARD-R26 | Functional | THE SYSTEM SHALL open in a browser with no package, runtime, or server installed, and SHALL load no file from another address. | User, 2026-12-06: "the user can just use a browser to view it instead of requiring packages" |
 
 Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions also withdrew BOARD-R12 to BOARD-R24, BOARD-R27 to BOARD-R29, and BOARD-R33 of version 2, by BOARD-D13.
@@ -246,7 +247,7 @@ flowchart LR
 
 **View** (BOARD-R1, BOARD-R18)
 
-1. The user opens `plugins/specx/board/board.html` in Chrome or Edge.
+1. The user opens `.specx/board.html` in Chrome or Edge, on the machine that holds the `.specx` folder.
 2. The user chooses the `.specx` folder. The page stores the handle (BOARD-R17).
 3. The page reads `tasks.json` and draws the lanes, bands, and cards.
 4. Every 2 seconds the page reads `tasks.json` again. It redraws when `lastModified` changes and no drag is active.
@@ -332,7 +333,7 @@ None. BOARD-D5 asks for one.
 ### 6.13 Migration and rollout
 
 1. Release the board with plugin version 2.10.0.
-2. Open `plugins/specx/board/board.html` in Chrome or Edge, and choose the `.specx` folder.
+2. Open `.specx/board.html` in Chrome or Edge, and choose the `.specx` folder.
 3. A project on version 2.9 has `.specx/board/` from the server build. Those files are not used. Delete them by hand if they exist.
 4. Rollback: install version 2.9.0. Not checked.
 
@@ -448,6 +449,17 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Live updates:** "Re-read tasks.json every 2 seconds (Recommended)" (user, 2026-12-06). The page polls `tasks.json` every 2000 ms.
 - **Look:** The user asked for the look of the itsaplan board. The color, radius, and font values are in the `:root` block of `board.html`.
 - **Affects:** All of §4 to §6. Supersedes ROOT-D60, ROOT-D72, and ROOT-D73 for the board. Supersedes the TypeScript and server parts of BOARD-D10, BOARD-D11, and BOARD-D13. BOARD-D13 still applies to the absence of a server.
+
+### BOARD-D17: Where the page is created
+
+- **Status:** answered (2026-12-06)
+- **Question:** Where should the board page live?
+- **Options:**
+  1. Copy the page into `.specx/board.html`, next to `tasks.json`. The scaffold creates it and `/specx:board` refreshes it.
+  2. Keep the page only in the plugin folder, and open it from there.
+- **Answer:** "the HTML should be created where the task json is" (user, 2026-12-06). Selected: option 1.
+- **Affects:** BOARD-R27, §6.5, §6.13
+- **Open point:** A browser cannot read files on another machine. A user who runs Claude on a remote server must open the page on the machine that holds the `.specx` folder. Options for that case are not decided.
 
 ### BOARD-D16: Remove the task set command
 
@@ -755,3 +767,4 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 9 | 2026-12-06 | Requirement BOARD-R26: the board needs only a browser. `/specx:board` no longer runs Python. | user, "the user can just use a browser to view it instead of requiring packages" |
 | 8 | 2026-12-06 | Removed the `specx.py task set` command, its `.tasks.lock`, and its six tests (BOARD-D16). | user, "Yes approve it" |
 | 7 | 2026-12-06 | Rule §5 changed: the LLM edits `tasks.json` directly, and no Python code updates it (BOARD-D15). | user, "LLM Updates the task.json and no python code is used to update it" |
+| 10 | 2026-12-06 | The page is copied to `.specx/board.html` by the scaffold and by `/specx:board` (BOARD-R27, BOARD-D17). | user, "the HTML should be created where the task json is" |

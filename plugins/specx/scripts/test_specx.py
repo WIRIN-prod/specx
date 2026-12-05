@@ -194,6 +194,14 @@ class CliTest(unittest.TestCase):
             run(root, "task", "set", "AUTH-T1", "--status", "done")
         self.assertEqual(read_tasks(root)[0]["status"], "todo")
 
+    def test_scaffold_puts_the_board_page_next_to_tasks_json(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        run(root, "scaffold")
+        copied = read_text(os.path.join(root, ".specx", "board.html"))
+        self.assertEqual(copied, read_text(os.path.join(PLUGIN, "board", "board.html")))
+        self.assertTrue(os.path.exists(os.path.join(root, ".specx", "tasks.json")))
+
     def test_render_command_is_gone(self):
         root = make_project([task("AUTH-T1", "done", files=[])])
         with self.assertRaises(SystemExit):

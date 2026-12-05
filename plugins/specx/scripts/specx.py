@@ -68,7 +68,10 @@ def cmd_settings(args):
 
 def cmd_scaffold(args):
     base = specx_dir(args.root)
-    sources = [(os.path.join(PLUGIN, "rules", "RULES.md"), os.path.join(base, "RULES.md"))]
+    sources = [
+        (os.path.join(PLUGIN, "rules", "RULES.md"), os.path.join(base, "RULES.md")),
+        (os.path.join(PLUGIN, "board", "board.html"), os.path.join(base, "board.html")),
+    ]
     layout = os.path.join(PLUGIN, "templates", "layout")
     for dirpath, _, names in os.walk(layout):
         for name in names:
