@@ -168,10 +168,14 @@ test("AC8 writes a new priority and rank, and logs the change", async ({ page })
   expect(moved.log.map((entry: { text: string }) => entry.text)).toContain("priority: medium -> urgent (board)");
 });
 
-test("AC9 shows a change made in tasks.json within 4 seconds", async ({ page }) => {
-  await openFolder(page, project([task("AUTH-T1", "todo", { priority: "medium", rank: 1 })]));
+test("AC9 shows a change made in board/tasks.js within 4 seconds, with the folder open", async ({ page }) => {
+  const dir = makeBoardFolder(project([task("AUTH-T1", "todo", { priority: "medium", rank: 1 })]));
+  await page.addInitScript(installFolder, { initial: {}, withPicker: true });
+  await page.goto(pathToFileURL(path.join(dir, "board.html")).href);
+  await page.getByRole("button", { name: "Open .specx folder" }).click();
+  await expect(card(page, "AUTH-T1")).toBeVisible();
   const changed = project([task("AUTH-T1", "todo", { priority: "medium", rank: 1, title: "Changed by agent" })]);
-  await page.evaluate((text) => (window as any).__specxWrite("tasks.json", text), changed["tasks.json"]);
+  fs.writeFileSync(path.join(dir, "tasks.js"), `window.SPECX_TASKS = ${changed["tasks.json"]};\n`);
   await expect(card(page, "AUTH-T1")).toContainText("Changed by agent", { timeout: 4000 });
 });
 

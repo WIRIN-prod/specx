@@ -17,7 +17,7 @@ Board opens the task board for this project. The page reads and writes `.specx/t
    - If neither command exists, show the path and tell the user to open it.
 4. Tell the user that the page shows the tasks at once. To save a move, click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once for permission to read and write it. The browser must run on the machine that holds the `.specx` folder.
 5. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
-6. Tell the user that the page reloads `tasks.js` every 2 seconds. With the folder open, it reads `tasks.json` and writes both files on a move.
+6. Tell the user that the page reads `tasks.js` every 2 seconds. With the folder open, a move writes `tasks.json` and `tasks.js`.
 
 ## Rules for board
 

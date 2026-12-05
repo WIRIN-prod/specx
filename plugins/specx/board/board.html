@@ -241,7 +241,7 @@
     });
   }
   async function pollScript() {
-    if (dir || busy || scriptLoading) return;
+    if (busy || scriptLoading) return;
     scriptLoading = true;
     try {
       const next = await loadScriptData();
@@ -251,7 +251,7 @@
       lastScriptText = text;
       data = next;
       draw();
-      status(`Showing board/tasks.js · updated ${stamp()}`);
+      status(dir ? `Live · ${dir.name} · updated ${stamp()}` : `Showing board/tasks.js · updated ${stamp()}`);
     } finally {
       scriptLoading = false;
     }
@@ -528,16 +528,12 @@
     status(`Live · ${dir.name} · checked ${stamp()}`);
     draw();
   }
+  // board/tasks.js is the data source of the page in every case. The folder is needed only to save.
   async function poll() {
-    if (!dir) return pollScript();
-    if (busy) return;
     try {
-      if (await readTasks()) {
-        draw();
-        status(`Live · ${dir.name} · updated ${stamp()}`);
-      }
+      await pollScript();
     } catch (error) {
-      status("Could not read tasks.json: " + error.message);
+      status("Could not read board/tasks.js: " + error.message);
     }
   }
 
