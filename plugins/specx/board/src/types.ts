@@ -30,7 +30,3 @@ namespace SpecxBoard {
     tasks: Task[];
   }
 }
-
-interface Window {
-  SPECX_BOARD?: SpecxBoard.BoardData;
-}

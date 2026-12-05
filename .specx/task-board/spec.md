@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: approved
-version: 3
+version: 4
 parent: ROOT
 depends_on: []
 ---
@@ -56,7 +56,7 @@ Observed at `77d795c` (origin `main`).
 
 | ID | Type | Requirement | Source |
 |---|---|---|---|
-| BOARD-R1 | Functional | WHEN the board page opens from a file, THE SYSTEM SHALL show the tasks and disable every move. | ROOT-D61 |
+| BOARD-R1 | Functional | WHEN the board page opens from a file, THE SYSTEM SHALL show no task and show a message that names `specx.py board`. | ROOT-D61, BOARD-D11 |
 | BOARD-R2 | Functional | THE SYSTEM SHALL store the `priority` of a task as one of `urgent`, `high`, `medium`, or `low`. | ROOT-D62 |
 | BOARD-R3 | Functional | IF a task has no `priority`, THEN THE SYSTEM SHALL treat its priority as `medium`. | ROOT-D68 |
 | BOARD-R4 | Functional | THE SYSTEM SHALL store `rank` as a whole number from 1, unique within each status and priority band. | ROOT-D70 |
@@ -80,14 +80,14 @@ Observed at `77d795c` (origin `main`).
 | BOARD-R22 | Security | IF a request has a `Host` header other than `localhost:8787` or `127.0.0.1:8787`, THEN THE SYSTEM SHALL return HTTP 403. | ROOT-D71 |
 | BOARD-R23 | Security | IF a request body is larger than 4096 bytes, THEN THE SYSTEM SHALL return HTTP 413. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R24 | Security | IF a POST request has a `Content-Type` other than `application/json`, THEN THE SYSTEM SHALL return HTTP 415. | Agent choice, confirmed by BOARD-D3 |
-| BOARD-R25 | Security | THE SYSTEM SHALL serve only `index.html`, `index.js`, and `tasks.js` from the board folder, and return HTTP 404 for any other path. | ASVS 5.0 level 1, see §6.8 |
+| BOARD-R25 | Security | THE SYSTEM SHALL serve only `index.html`, `index.js`, and `tasks.json` from the board folder, and return HTTP 404 for any other path. | ASVS 5.0 level 1, see §6.8, BOARD-D11 |
 | BOARD-R26 | Security | THE SYSTEM SHALL send `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `Cross-Origin-Resource-Policy: same-origin` on every response. | ASVS 5.0 level 1, see §6.8 |
 | BOARD-R27 | Functional | WHEN a move succeeds, THE SYSTEM SHALL write it under the task lock, validate `tasks.json`, render the board, and add one log entry per changed field. | ROOT-D61 |
 | BOARD-R28 | Functional | IF a move would make `tasks.json` invalid, THEN THE SYSTEM SHALL refuse it, return HTTP 409, and change no file. | Agent choice, confirmed by BOARD-D3 |
 | BOARD-R29 | Security | IF an unexpected error occurs, THEN THE SYSTEM SHALL return HTTP 500 with a generic message and write the traceback to stderr only. | ASVS 5.0 level 1, see §6.8 |
 | BOARD-R30 | Security | THE SYSTEM SHALL build every board text with `textContent`, and SHALL NOT use `innerHTML` in the page code. | Current code, `index.html` |
 | BOARD-R31 | Security | THE SYSTEM SHALL render a PR value as a link only when it starts with `https://` or `http://`. | Current code, `index.html` |
-| BOARD-R32 | Functional | IF the board page cannot load `tasks.js`, THEN THE SYSTEM SHALL show a message that names `specx.py board`. | ROOT-D61 |
+| BOARD-R32 | Functional | IF the board page cannot load `tasks.json`, THEN THE SYSTEM SHALL show a message that names `specx.py board`. | ROOT-D61, BOARD-D11 |
 | BOARD-R33 | Accessibility | THE SYSTEM SHALL show a visible focus ring on each focused card. | Agent choice, confirmed by BOARD-D3 |
 
 ## 5. Acceptance criteria
@@ -145,13 +145,13 @@ Observed at `77d795c` (origin `main`).
 
 - Given the board folder exists with no server running
 - When the user opens `index.html` from a `file://` address
-- Then the cards show, every card has no move, and the page shows the read-only message
+- Then the page shows no task, and shows "Start the board with `specx.py board` and open http://localhost:8787/ to see the tasks."
 
 **BOARD-AC10** (proves BOARD-R25, BOARD-R26) · integration
 
 - Given the server runs
-- When a GET request arrives for `/tasks.json`, then for `/../tasks.json`, then for `/`
-- Then the first two return HTTP 404 with code `not_found`, and `/` returns HTTP 200 with the three headers in BOARD-R26
+- When a GET request arrives for `/tasks.js`, then for `/../tasks.json`, then for `/tasks.json`, then for `/`
+- Then the first two return HTTP 404 with code `not_found`, `/tasks.json` returns HTTP 200 with the task list as JSON, and `/` returns HTTP 200 with the three headers in BOARD-R26
 
 **BOARD-AC11** (proves BOARD-R2, BOARD-R3, BOARD-R4, BOARD-R28) · unit
 
@@ -173,13 +173,13 @@ Observed at `77d795c` (origin `main`).
 flowchart LR
   P[Board page, TypeScript] -- POST move --> S[specx.py board, 127.0.0.1:8787]
   S -- lock, validate, write --> T[(.specx/tasks.json)]
-  S -- render --> J[.specx/board/tasks.js]
+  S -- render --> J[.specx/board/tasks.json]
   P -- reads on refresh --> J
 ```
 
 - The page does not write any file. It sends a move to the server.
 - The server holds the same lock as `task set`. It is the only writer of `tasks.json` while it runs.
-- The server writes `tasks.js` after each change. The page reads it on its 3-second refresh.
+- The server writes `tasks.json` after each change. The page reads it with `fetch` on its 3-second refresh (BOARD-D11).
 
 ### 6.2 Technology
 
@@ -213,7 +213,7 @@ flowchart LR
 |---|---|
 | GET `/` | 200, `index.html` |
 | GET `/index.js` | 200, `index.js` as `application/javascript` |
-| GET `/tasks.js` | 200, `tasks.js` as `application/javascript` |
+| GET `/tasks.json` | 200, `tasks.json` as `application/json`, the task list |
 | POST `/api/tasks/<id>/move` | 200 with `{"task": <task object>}` |
 | any other path | 404, code `not_found`, message "Not found." |
 | any method other than GET or POST | 405, code `method_not_allowed`, message "Use GET or POST." |
@@ -297,8 +297,8 @@ A repeated move with the same values changes nothing and writes no log entry. Th
 **File view** (BOARD-R1)
 
 1. The user opens `index.html` from a `file://` address.
-2. The page reads `tasks.js` and draws the lanes, with every move disabled.
-3. The page shows "Start the board with `specx.py board` to change priority or order."
+2. The page does not fetch `tasks.json`, because the browser does not allow it from a file.
+3. The page shows "Start the board with `specx.py board` and open http://localhost:8787/ to see the tasks."
 
 ### 6.6 Error handling and resilience
 
@@ -335,7 +335,7 @@ No environment variable is read.
 | Tampering | A malformed body changes `tasks.json` | Strict body forms (§6.3), validation before write (BOARD-R28) | BOARD-AC11, unit tests of the body forms |
 | Tampering | Two writers change the file at once | Shared lock with `task set` (BOARD-R27) | Integration test, two POSTs in turn leave valid JSON |
 | Repudiation | A move leaves no record | One log entry per changed field (BOARD-R27) | Unit test of the log entries |
-| Information disclosure | A page on another site reads task titles through a script tag | `Cross-Origin-Resource-Policy: same-origin` on every response (BOARD-R26) | Integration test, header present on `/tasks.js` |
+| Information disclosure | A page on another site reads task titles through a script tag or a fetch | `Cross-Origin-Resource-Policy: same-origin` on every response (BOARD-R26) | Integration test, header present on `/tasks.json` |
 | Information disclosure | Traceback or path shown to the user | Generic 500 message (BOARD-R29) | Integration test, forced error returns the generic message |
 | Denial of service | A huge body fills memory | 4096-byte limit (BOARD-R23) | BOARD-AC7 |
 | Elevation of privilege | The server changes a status it should not | Only draft to todo with approved spec (BOARD-R12, BOARD-R14) | BOARD-AC2, BOARD-AC3, BOARD-AC4 |
@@ -505,6 +505,36 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Answer:** "Go with option A" (user, 2026-12-04). Selected: option 1.
 - **Affects:** BOARD-T2, BOARD-R12
 
+### BOARD-D10: Moves through the server
+
+- **Status:** answered (2026-12-05)
+- **Question:** Should the page keep drag and keyboard moves through the server, or become read-only?
+- **Options:**
+  1. Read-only. The page only shows `tasks.json`. Changes go through `specx.py task set` or an agent.
+  2. Keep moves through the server. `specx.py board` runs on 127.0.0.1:8787, as in BOARD-T3.
+- **Answer:** "Keep moves through the server" (user, 2026-12-05). Selected: option 2.
+- **Affects:** BOARD-R13 to BOARD-R24, §6.3, §6.5
+
+### BOARD-D11: Where the page reads its data
+
+- **Status:** answered (2026-12-05)
+- **Question:** Should the page read `tasks.json` directly, or should the JSON be built into one file?
+- **Options:**
+  1. Load `.specx/tasks.json` directly. The page fetches a JSON file next to it, as a built artifact reads its data. Serve it through `specx.py board`.
+  2. Embed the JSON in the built file. A build step writes the data into one HTML file. It opens from `file://`, but it must be rebuilt after each change.
+- **Answer:** "Load .specx/tasks.json directly" (user, 2026-12-05). Selected: option 1. The user's request was: "The board should be created similar to how artifacts are created a typescript single page which just reads from json, dont using specx directly build it". Consequence: a page opened from a file cannot read the tasks (BOARD-R1).
+- **Affects:** BOARD-R1, BOARD-R25, BOARD-R32, BOARD-AC9, BOARD-AC10, §6.1, §6.3, §6.5
+
+### BOARD-D12: What happens to the code from PR #42
+
+- **Status:** answered (2026-12-05)
+- **Question:** Should the current BOARD code (PR #42, merged) be replaced in a new pull request, or should a new page sit next to it?
+- **Options:**
+  1. Replace it in a new pull request. The page reads `tasks.json`, and the old `tasks.js` path is removed.
+  2. Keep it and add a new page beside it.
+- **Answer:** "Replace it in a new PR" (user, 2026-12-05). Selected: option 1.
+- **Affects:** BOARD-T9
+
 ## 10. Milestones
 
 | ID | Goal | Done when | Tasks |
@@ -659,6 +689,24 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 
 **Done when:** BOARD-M1 done-when holds.
 
+### BOARD-T9: Read tasks.json in the single page
+
+- **Type:** feature
+- **Milestone:** BOARD-M1
+- **Covers:** BOARD-R1, BOARD-R25, BOARD-R32, BOARD-AC9, BOARD-AC10
+- **Depends on:** BOARD-T8
+- **Files:** `plugins/specx/board/src/index.ts`, `plugins/specx/board/src/types.ts`, `plugins/specx/board/index.js`, `plugins/specx/board/e2e/board.spec.ts`, `plugins/specx/scripts/specx.py`, `plugins/specx/scripts/test_specx.py`, `plugins/specx/skills/board/SKILL.md`, `plugins/specx/skills/specx/SKILL.md`, `README.md`, `plugins/specx/.claude-plugin/plugin.json`, `plugins/specx/rules/RULES.md`, `.specx/RULES.md`, `CLAUDE.md`, `AGENTS.md`, `.specx/task-board/spec.md`
+- **Verification:** `python3 -m unittest discover -s plugins/specx/scripts -p 'test_specx.py'`: exit status 0. `npm --prefix plugins/specx/board test`: exit status 0. `npm --prefix plugins/specx/board run e2e`: exit status 0.
+
+**Steps**
+
+1. Read `tasks.json` with `fetch` in the page. Remove the script-tag load and `window.SPECX_BOARD`.
+2. Serve `tasks.json` from the board folder. Remove `tasks.js` from `render` and from the routes.
+3. Show the file view message (BOARD-R1). Show the load message (BOARD-R32) when the fetch fails.
+4. Update the tests, the e2e test for BOARD-AC9, the docs, and the version (2.7.0).
+
+**Done when:** BOARD-AC9 and BOARD-AC10 pass, and the three commands in Verification exit with status 0.
+
 ## 12. Assumptions
 
 Assumptions made while building BOARD-T1 to BOARD-T8. Each one is an implementation detail, and you can change it.
@@ -676,6 +724,8 @@ Assumptions made while building BOARD-T1 to BOARD-T8. Each one is an implementat
 11. The `test-build` folder and `node_modules` are ignored by git (BOARD-T4 step 7 names `node_modules` only).
 12. The cancelled lane is a collapsed `details` element after the six lanes. Reason: BOARD-R6 says one collapsed lane at the end.
 13. The ASVS 5.0 requirement IDs in section 6.8 are not listed. Reason: section 6.8 says the executor copies them before review, and no online check was run in this release. Not checked.
+14. The page reads `tasks.json` with `fetch` and a `no-store` cache. Reason: BOARD-D11 says the page reads the JSON directly. A cache would show stale data.
+15. A page opened from a file shows a message only, and no task. Reason: a browser does not let `fetch` read a file from disk (BOARD-D11). Consequence: the earlier file view is gone.
 
 Not checked: dependency audit beyond the high and critical gate, secret scan, and the ASVS 5.0 IDs (see item 13).
 
@@ -686,4 +736,5 @@ Not checked: dependency audit beyond the high and critical gate, secret scan, an
 | 1 | 2026-12-04 | Created from ROOT-D60 to ROOT-D78 and the BOARD-M1 milestone | — |
 | 1 | 2026-12-04 | Approved. BOARD-D1 to BOARD-D5 answered by delegation ("You decide"). | user, "approve" |
 | 3 | 2026-12-04 | Queue placement: append to the To do band (BOARD-D9) | user, "Go with option A" |
+| 4 | 2026-12-05 | Page reads `tasks.json` with fetch; file view shows a message; moves stay on the server; the code of PR #42 is replaced (BOARD-D10 to BOARD-D12, BOARD-T9) | user, "Keep moves through the server", "Load .specx/tasks.json directly", "Replace it in a new PR" |
 | 2 | 2026-12-04 | BOARD-T1 gaps closed: validation messages, unranked duplicates, "Nothing to change" text (BOARD-D6 to BOARD-D8) | user, "Use the proposed wording", "No, only ranked tasks can clash", "Leave it as is" |

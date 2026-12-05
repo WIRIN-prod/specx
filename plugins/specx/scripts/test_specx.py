@@ -169,9 +169,9 @@ class CliTest(unittest.TestCase):
         self.assertEqual(saved["agent"], "exec-1")
         self.assertEqual(saved["log"][-1]["text"], "started")
         self.assertTrue(saved["updated"].endswith("Z"))
-        js = read_text(os.path.join(root, ".specx", "board", "tasks.js"))
-        self.assertIn("window.SPECX_BOARD = ", js)
-        self.assertIn('"agent": "exec-1"', js)
+        data = json.loads(read_text(os.path.join(root, ".specx", "board", "tasks.json")))
+        self.assertEqual(data["tasks"][0]["agent"], "exec-1")
+        self.assertTrue(data["generatedAt"].endswith("Z"))
         self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "index.html")))
 
     def test_task_set_rejects_bad_status_and_unknown_task(self):
@@ -341,7 +341,7 @@ class MoveTest(unittest.TestCase):
         stored = read_tasks(root)[0]
         self.assertEqual(stored["status"], "todo")
         self.assertEqual([e["text"] for e in stored["log"]], ["status: draft -> todo", "rank: none -> 1"])
-        self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "tasks.js")))
+        self.assertTrue(os.path.isfile(os.path.join(root, ".specx", "board", "tasks.json")))
 
     def test_queue_move_appends_to_the_todo_band_and_renumbers_drafts(self):
         root = self.project([dict(task("AUTH-T1", "todo"), rank=1),
@@ -556,12 +556,14 @@ class BoardServerTest(unittest.TestCase):
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
-        status, _, data = self.request("GET", "/tasks.js")
+        status, headers, data = self.request("GET", "/tasks.json")  # BOARD-AC10
         self.assertEqual(status, 200)
-        self.assertTrue(data.startswith(b"window.SPECX_BOARD"))
+        self.assertEqual(headers["Content-Type"], "application/json; charset=utf-8")
+        self.assertEqual(json.loads(data)["tasks"][0]["id"], "AUTH-T1")
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
 
     def test_other_paths_return_not_found(self):  # BOARD-AC10
-        for path in ("/tasks.json", "/../tasks.json"):
+        for path in ("/tasks.js", "/../tasks.json", "/api/tasks/AUTH-T1"):
             status, _, data = self.request("GET", path)
             self.assertEqual(status, 404)
             self.assertEqual(json.loads(data)["error"]["code"], "not_found")

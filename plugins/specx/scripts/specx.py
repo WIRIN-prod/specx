@@ -8,7 +8,7 @@ Commands:
   validate   check tasks.json against the specs and the dependency graph
   wave       print the tasks that can be built now, as JSON
   task set   update one task, validate, log the change, and re-render the board
-  render     write .specx/board/tasks.js and the board page
+  render     copy the board page and write .specx/board/tasks.json
   board      serve the board on 127.0.0.1:8787 and save moves from it
 """
 import argparse
@@ -37,7 +37,7 @@ BOARD_PORT = 8787
 ALLOWED_ORIGINS = (f"http://localhost:{BOARD_PORT}", f"http://127.0.0.1:{BOARD_PORT}")
 ALLOWED_HOSTS = (f"localhost:{BOARD_PORT}", f"127.0.0.1:{BOARD_PORT}")
 MAX_BODY = 4096
-BOARD_FILES = {"/": "index.html", "/index.js": "index.js", "/tasks.js": "tasks.js"}
+BOARD_FILES = {"/": "index.html", "/index.js": "index.js", "/tasks.json": "tasks.json"}
 BOARD_HEADERS = (
     ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                 "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"),
@@ -419,16 +419,14 @@ def move_task(root, task_id, priority=None, rank=None, status=None, via=None):
 
 
 def render(root):
+    """Copy the prebuilt board page and write the task data as tasks.json for the page to read."""
     data = read_tasks(root)
     board = os.path.join(specx_dir(root), "board")
     os.makedirs(board, exist_ok=True)
     for name in ("index.html", "index.js"):
         shutil.copyfile(os.path.join(PLUGIN, "board", name), os.path.join(board, name))
     payload = {"generatedAt": now(), "tasks": data["tasks"]}
-    tmp = os.path.join(board, "tasks.js.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write("window.SPECX_BOARD = " + json.dumps(payload, ensure_ascii=False) + ";\n")
-    os.replace(tmp, os.path.join(board, "tasks.js"))
+    write_json_atomic(os.path.join(board, "tasks.json"), payload)
     return os.path.join(board, "index.html")
 
 
@@ -491,7 +489,9 @@ class BoardHandler(BaseHTTPRequestHandler):
             return self._error(404, "not_found", "Not found.")
         with open(os.path.join(self.server.board_dir, name), "rb") as f:
             data = f.read()
-        kind = "text/html; charset=utf-8" if name.endswith(".html") else "application/javascript; charset=utf-8"
+        kinds = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
+                 ".json": "application/json; charset=utf-8"}
+        kind = kinds[os.path.splitext(name)[1]]
         self._send(200, data, kind)
 
     def _post(self):
