@@ -40,7 +40,7 @@ Agents never choose on the user's behalf, except for implementation details. Eve
 - Change a task by editing `.specx/tasks.json` directly. The LLM writes the file, and no Python code updates it. Set `updated` to the current UTC time, and add a `log` entry with the reason.
 - Check the list with `specx.py validate` after every change. Every referenced task, dependency, and spec must exist, and there must be no dependency cycles.
 - Keep `.specx/STATUS.md` current whenever a task, milestone, or decision changes, so the user can see what is happening, what is blocked, and which assumptions were made.
-- The board page of the SpecX plugin, `board/board.html`, reads and writes `.specx/tasks.json`. The user opens it to see which agent works on which task.
+- The board page, `.specx/board/board.html`, reads and writes `.specx/tasks.json`. The user opens it to see which agent works on which task.
 
 ## 6. Nothing moves without approval, except the build loop
 
@@ -103,6 +103,7 @@ Agents never choose on the user's behalf, except for implementation details. Eve
   RULES.md                    these rules (also in CLAUDE.md and AGENTS.md)
   spec.md                     root spec: product, project-wide decisions, shared conventions
   tasks.json                  every task, machine-readable; the board reads it
+  board/board.html            the board page, a copy made by the scaffold
   STATUS.md                   where the project stands, for the user
   auth/spec.md                a phase or feature folder
   auth/login/spec.md          a feature; shared by its children

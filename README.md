@@ -15,7 +15,7 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 
 ## The board
 
-The board is one HTML page: `plugins/specx/board/board.html`. It has no server and no build step. Open it in Chrome or Edge, choose the `.specx` folder once, and the page reads and writes `.specx/tasks.json`. It shows each status column, its priority bands (urgent, high, medium, low), which agent works on which task, its branch, and its pull request. It reads the file every 2 seconds, so changes by agents show up live. It makes no network request. Firefox and Safari show the board read only. Drag a card to change its priority or order, and drag a draft task into To do once its spec is approved.
+The board is one HTML page, `.specx/board/board.html`. The scaffold copies it from the plugin, and `/specx:board` refreshes the copy. It has no server and no build step. Open it in Chrome or Edge, choose the `.specx` folder once, and the page reads and writes `.specx/tasks.json`. It shows each status column, its priority bands (urgent, high, medium, low), which agent works on which task, its branch, and its pull request. It reads the file every 2 seconds, so changes by agents show up live. It makes no network request. Firefox and Safari show the board read only. Drag a card to change its priority or order, and drag a draft task into To do once its spec is approved.
 
 ## Where SpecX keeps its files
 
@@ -25,6 +25,7 @@ The board is one HTML page: `plugins/specx/board/board.html`. It has no server a
   RULES.md        the rules
   spec.md         the root spec; each feature folder has its own spec.md
   tasks.json      every task; the board page reads and writes it
+  board/board.html  the board page, next to tasks.json
   worktrees/      open task worktrees (never committed)
 ```
 
@@ -32,7 +33,7 @@ Each feature is a folder, like a Next.js App Router page. Its `spec.md` holds th
 
 ## Requirements
 
-To view and move tasks on the board, you need only a browser. Use Chrome or Edge to save. The board page is `plugins/specx/board/board.html`. It needs no packages, no Node, and no Python.
+To view and move tasks on the board, you need only a browser. Use Chrome or Edge to save. The board page is `.specx/board/board.html`. It needs no packages, no Node, and no Python.
 
 To run the SpecX commands (`/specx:init`, `/specx:plan`, `/specx:execute`), you need:
 
@@ -57,7 +58,7 @@ To install the plugin, run these commands in Claude Code:
 
 ## Start
 
-1. Run `/specx:init` in your project. Answer the questions. Open the board page `plugins/specx/board/board.html` in Chrome or Edge.
+1. Run `/specx:init` in your project. Answer the questions. Open the board page `.specx/board/board.html` in Chrome or Edge.
 2. Run `/specx:plan` to write the spec for a feature. Approve the spec.
 3. Run `/specx:execute`. It builds all approved tasks and stops when nothing is left.
 4. Review the pull requests and merge the ones you approve.
