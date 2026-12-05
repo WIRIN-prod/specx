@@ -769,7 +769,7 @@
       "type": "feature",
       "spec": "task-board/spec.md",
       "milestone": "BOARD-M1",
-      "status": "todo",
+      "status": "in-review",
       "depends_on": [
         "BOARD-T2"
       ],
@@ -796,12 +796,16 @@
       ],
       "agent": null,
       "branch": "specx/board-html",
-      "pr": null,
-      "updated": "2026-12-06T00:00:00Z",
+      "pr": "https://github.com/WIRIN-prod/specx/pull/46",
+      "updated": "2026-12-05T18:57:24Z",
       "log": [
         {
           "time": "2026-12-06T00:00:00Z",
           "text": "spec BOARD version 6: BOARD-D14 answered by user (2026-12-06); server and TypeScript build withdrawn"
+        },
+        {
+          "time": "2026-12-05T18:57:24Z",
+          "text": "PR #46 opened, base specx/quick-skill; not merged"
         }
       ]
     }

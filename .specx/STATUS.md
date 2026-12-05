@@ -12,7 +12,7 @@ Where the project stands, for the user to read at a glance. The main session upd
 
 ## Now
 
-The board is one HTML page: `plugins/specx/board/board.html`. It has no server and no build step (BOARD-D14, spec version 6, plugin 2.10.0, task BOARD-T11). It reads and writes `.specx/tasks.json`, and it reads the file every 2 seconds. Saving needs Chrome or Edge. Other browsers show the board read only. BOARD-T11 is in one pull request, for your review. Nothing is merged. The earlier board work, BOARD-T3 to BOARD-T10, is superseded.
+The board is one HTML page: `plugins/specx/board/board.html`. It has no server and no build step (BOARD-D14, spec version 6, plugin 2.10.0, task BOARD-T11). It reads and writes `.specx/tasks.json`, and it reads the file every 2 seconds. Saving needs Chrome or Edge. Other browsers show the board read only. BOARD-T11 is in [pull request #46](https://github.com/WIRIN-prod/specx/pull/46), for your review. Nothing is merged. The earlier board work, BOARD-T3 to BOARD-T10, is superseded.
 
 Task worktrees are now created at `.specx/<task-id>` in the project and removed when the task is complete (ROOT-D59, ROOT-T21). ROOT-T21 merged in [#25](https://github.com/WIRIN-prod/specx/pull/25).
 
