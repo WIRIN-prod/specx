@@ -12,6 +12,8 @@ Where the project stands, for the user to read at a glance. The main session upd
 
 ## Now
 
+The board reads `.specx/tasks.json` in the page (BOARD-T9, spec version 4, plugin 2.7.0). Moves still go through `specx.py board` on port 8787. BOARD-T9 is in one pull request, for your review.
+
 The task board (BOARD) is built. All eight tasks, BOARD-T1 to BOARD-T8, are in one pull request, for your review. Nothing is merged. The plugin version is 2.6.0. The board is a TypeScript page built to `plugins/specx/board/index.js`, with a local server (`specx.py board`, port 8787). The page moves cards by drag and by keyboard. The Node and Playwright versions are in the BOARD spec, section 12, item 7 and item 8. The assumptions are in section 12 of the BOARD spec.
 
 Task worktrees are now created at `.specx/<task-id>` in the project and removed when the task is complete (ROOT-D59, ROOT-T21). ROOT-T21 merged in [#25](https://github.com/WIRIN-prod/specx/pull/25).
@@ -20,7 +22,7 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 
 ## Waiting on you
 
-- Approve the board pull request. It contains the BOARD spec version 3, which records BOARD-D9, and all tasks BOARD-T1 to BOARD-T8. It replaces PR #40 and PR #41, which are still open. Close them when you approve the new pull request.
+- Approve the board pull request for BOARD-T9 (spec version 4). It changes the board to read `tasks.json` with `fetch`. A page opened from a file shows only a message. PR #42 (BOARD-T1 to T8) is merged; this PR replaces its page code.
 - Review the BOARD assumptions in `.specx/task-board/spec.md`, section 12. Item 7 adds `@types/node`, which the spec did not list.
 - The board phase: the user answered ROOT-D60 to ROOT-D64 on 2026-12-04. The board uses plain TypeScript, saves priority through a localhost server, uses four priority levels, and allows drags inside a lane only, with one exception: a Draft card with an approved spec may move to To do.
 - The board phase BOARD is approved in the Milestones table of `.specx/spec.md` (version 16, 2026-12-04). Its spec folder is `.specx/task-board/`.
