@@ -392,8 +392,8 @@ var SpecxBoard;
 var SpecxBoard;
 (function (SpecxBoard) {
     const REFRESH_MS = 3000;
-    const FILE_HINT = "Start the board with `specx.py board` to change priority or order.";
-    const LOAD_HINT = "Could not load tasks.js. Start the board with `specx.py board`, then refresh.";
+    const FILE_HINT = "Start the board with `specx.py board` and open http://localhost:8787/ to see the tasks.";
+    const LOAD_HINT = "Could not load tasks.json. Start the board with `specx.py board`, then refresh.";
     let latest = { tasks: [] };
     let served = false;
     function byId(id) {
@@ -411,24 +411,26 @@ var SpecxBoard;
         byId("updated").textContent = `Updated ${latest.generatedAt ?? "unknown"}`;
         SpecxBoard.restoreFocus(lanes);
     }
-    /** Load tasks.js by adding a script tag. Skip the load while a drag is active. */
-    function load() {
+    /** Read tasks.json from the same folder. A page opened from a file cannot read it, so it shows a message. */
+    async function load() {
         if (SpecxBoard.state.dragging)
             return;
-        const script = document.createElement("script");
-        // Over http, a query string makes the browser fetch the file again.
-        script.src = "tasks.js" + (served ? `?t=${Date.now()}` : "");
-        script.onload = () => {
-            script.remove();
-            showNotice(served ? null : FILE_HINT);
-            latest = window.SPECX_BOARD ?? { tasks: [] };
-            draw();
-        };
-        script.onerror = () => {
-            script.remove();
+        if (!served) {
+            showNotice(FILE_HINT);
+            return;
+        }
+        try {
+            const response = await fetch(`tasks.json?t=${Date.now()}`, { cache: "no-store" });
+            if (!response.ok)
+                throw new Error(`tasks.json answered ${response.status}`);
+            latest = (await response.json());
+        }
+        catch {
             showNotice(LOAD_HINT);
-        };
-        document.body.appendChild(script);
+            return;
+        }
+        showNotice(null);
+        draw();
     }
     async function move(change) {
         showNotice(null);
@@ -440,15 +442,15 @@ var SpecxBoard;
             draw();
             return;
         }
-        load();
+        await load();
     }
     function start() {
         served = location.protocol === "http:" || location.protocol === "https:";
         if (served) {
             SpecxBoard.attach(byId("lanes"), () => latest.tasks, (change) => void move(change), (message) => showNotice(message));
         }
-        load();
-        setInterval(load, REFRESH_MS);
+        void load();
+        setInterval(() => void load(), REFRESH_MS);
     }
     SpecxBoard.start = start;
 })(SpecxBoard || (SpecxBoard = {}));

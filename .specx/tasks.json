@@ -709,6 +709,33 @@
           "text": "spec BOARD approved by user (2026-12-04)"
         }
       ]
+    },
+    {
+      "id": "BOARD-T9",
+      "title": "Read tasks.json in the single page",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "todo",
+      "depends_on": [
+        "BOARD-T8"
+      ],
+      "files": [
+        "plugins/specx/board/src/index.ts",
+        "plugins/specx/board/e2e/board.spec.ts",
+        "plugins/specx/scripts/specx.py",
+        "plugins/specx/scripts/test_specx.py"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": null,
+      "updated": "2026-12-05T00:00:00Z",
+      "log": [
+        {
+          "time": "2026-12-05T00:00:00Z",
+          "text": "spec BOARD version 4: BOARD-D10 to BOARD-D12 answered by user (2026-12-05)"
+        }
+      ]
     }
   ]
 }

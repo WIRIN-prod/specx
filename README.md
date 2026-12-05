@@ -14,15 +14,15 @@ SpecX is a Claude Code plugin. You decide. Agents execute.
 
 ## The board
 
-`/specx:init` and every build write `.specx/board/index.html`. Open it in a browser. It shows each task in its status column, which agent works on which task, its branch, and its pull request. It refreshes every 3 seconds.
+`/specx:init` and every build write the board page `.specx/board/index.html` and the task data `.specx/board/tasks.json`. The page shows each task in its status column, which agent works on which task, its branch, and its pull request. It reads `tasks.json` every 3 seconds. Open it through the server, not from a file.
 
-Each status column has four priority bands: urgent, high, medium, and low. To change the order of work, run `python3 plugins/specx/scripts/specx.py --root . board`, then open `http://localhost:8787/`:
+Each status column has four priority bands: urgent, high, medium, and low. To change the order of work, run `python3 plugins/specx/scripts/specx.py --root . board` in a terminal, then open `http://localhost:8787/`:
 
 - Drag a card within a column to change its rank. Drag it to another band to change its priority.
 - Focus a card and press Alt+Up or Alt+Down to move it one place in its band. Press Alt+Left or Alt+Right to move it to the band above or below.
 - Drag a draft task with an approved spec into To do to queue it. Its priority is kept, and it goes to the end of the To do band.
 
-The server listens on `127.0.0.1` only. A page opened from a file shows the board, but it cannot change anything.
+The server listens on `127.0.0.1` only. A page opened from a file cannot read the tasks. It shows a message instead.
 
 ## Where SpecX keeps its files
 
@@ -61,7 +61,7 @@ To install the plugin, run these commands in Claude Code:
 
 ## Start
 
-1. Run `/specx:init` in your project. Answer the questions. Open `.specx/board/index.html`.
+1. Run `/specx:init` in your project. Answer the questions. Run `specx.py board` and open `http://localhost:8787/`.
 2. Run `/specx:plan` to write the spec for a feature. Approve the spec.
 3. Run `/specx:execute`. It builds all approved tasks and stops when nothing is left.
 4. Review the pull requests and merge the ones you approve.

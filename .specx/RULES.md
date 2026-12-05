@@ -111,7 +111,7 @@ Agents never choose on the user's behalf, except for implementation details. Eve
   _templates/spec.md          the spec format
   _templates/tasks.md         the task fields
   _reviews/                   review reports
-  board/                      generated board (index.html, tasks.js)
+  board/                      generated board (index.html, index.js, tasks.json)
   worktrees/                  task worktrees while a task is open
 ```
 

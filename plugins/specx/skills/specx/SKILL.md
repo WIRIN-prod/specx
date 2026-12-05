@@ -29,7 +29,7 @@ SpecX keeps its record in `.specx/` at the project root. `/specx:init` asks whet
   tasks.json        every task; the board reads it
   STATUS.md         where the project stands
   auth/spec.md      one feature folder, one spec.md
-  board/            generated board: open index.html in a browser
+  board/            generated board page and tasks.json: open it with specx.py board
   worktrees/        one git worktree per open task (never committed)
 ```
 

@@ -165,13 +165,14 @@ test("BOARD-AC5: Alt+Up moves a focused card one place in its band (BOARD-R17)",
   expect(readTask("BOARD-T0")).toMatchObject({ rank: 2 });
 });
 
-test("BOARD-AC9: opened from a file, every move is disabled and the page says so (BOARD-R1, BOARD-R32)", async ({ page }) => {
+test("BOARD-AC9: opened from a file, the page shows no tasks and says to start the server (BOARD-R1, BOARD-R32)", async ({ page }) => {
   makeProject([{ id: "BOARD-T6", status: "todo", priority: "medium", rank: 1 }], true);
   // Render the board files with the CLI, then stop the server before the page opens.
   await startServer();
   await stopServer();
   await page.goto(`file://${path.join(root, ".specx", "board", "index.html")}`);
-  await expect(card(page, "BOARD-T6")).toBeVisible();
-  await expect(card(page, "BOARD-T6")).toHaveClass(/readonly/);
-  await expect(page.getByRole("alert")).toHaveText("Start the board with `specx.py board` to change priority or order.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Start the board with `specx.py board` and open http://localhost:8787/ to see the tasks.",
+  );
+  await expect(page.getByRole("article")).toHaveCount(0);
 });
