@@ -736,6 +736,32 @@
           "text": "spec BOARD version 4: BOARD-D10 to BOARD-D12 answered by user (2026-12-05)"
         }
       ]
+    },
+    {
+      "id": "BOARD-T10",
+      "title": "Make the board a single page the user opens",
+      "type": "feature",
+      "spec": "task-board/spec.md",
+      "milestone": "BOARD-M1",
+      "status": "in-review",
+      "depends_on": [
+        "BOARD-T9"
+      ],
+      "files": [
+        "plugins/specx/board/index.html",
+        "plugins/specx/board/src/index.ts",
+        "plugins/specx/scripts/specx.py"
+      ],
+      "agent": null,
+      "branch": null,
+      "pr": "https://github.com/WIRIN-prod/specx/pull/44",
+      "updated": "2026-12-05T18:15:10Z",
+      "log": [
+        {
+          "time": "2026-12-05T00:00:00Z",
+          "text": "spec BOARD version 5: BOARD-D13 answered by user (2026-12-05), server withdrawn"
+        }
+      ]
     }
   ]
 }

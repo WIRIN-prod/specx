@@ -12,6 +12,8 @@ Where the project stands, for the user to read at a glance. The main session upd
 
 ## Now
 
+The board is one page the user opens: `.specx/board/index.html`. It has no server (BOARD-D13, spec version 5, plugin 2.8.0, task BOARD-T10). `specx.py render` writes it. Moves are withdrawn. Changes go through `specx.py task set`.
+
 The board reads `.specx/tasks.json` in the page (BOARD-T9, spec version 4, plugin 2.7.0). Moves still go through `specx.py board` on port 8787. BOARD-T9 is in one pull request, for your review.
 
 The task board (BOARD) is built. All eight tasks, BOARD-T1 to BOARD-T8, are in one pull request, for your review. Nothing is merged. The plugin version is 2.6.0. The board is a TypeScript page built to `plugins/specx/board/index.js`, with a local server (`specx.py board`, port 8787). The page moves cards by drag and by keyboard. The Node and Playwright versions are in the BOARD spec, section 12, item 7 and item 8. The assumptions are in section 12 of the BOARD spec.
@@ -22,6 +24,8 @@ ROOT-T6 (launch README) merged in [#18](https://github.com/WIRIN-prod/specx/pull
 
 ## Waiting on you
 
+- Approve the pull request for BOARD-T10. It replaces the server and the move code of PR #42 and PR #43. Close PR #43 when you approve it. Approval also approves the removal of approved tests (BOARD spec, section 12, item 3).
+- The specx:quick skill needs your decision on the approval rule. See the question in the chat.
 - Approve the board pull request for BOARD-T9 (spec version 4). It changes the board to read `tasks.json` with `fetch`. A page opened from a file shows only a message. PR #42 (BOARD-T1 to T8) is merged; this PR replaces its page code.
 - Review the BOARD assumptions in `.specx/task-board/spec.md`, section 12. Item 7 adds `@types/node`, which the spec did not list.
 - The board phase: the user answered ROOT-D60 to ROOT-D64 on 2026-12-04. The board uses plain TypeScript, saves priority through a localhost server, uses four priority levels, and allows drags inside a lane only, with one exception: a Draft card with an approved spec may move to To do.
