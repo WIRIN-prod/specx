@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 13
+version: 14
 parent: ROOT
 depends_on: []
 ---
@@ -84,6 +84,8 @@ Observed at version 6, on branch `specx/board-html`.
 | BOARD-R27 | Functional | WHEN the scaffold runs and `.specx/board/board.html` does not exist, THE SYSTEM SHALL copy the plugin page to `.specx/board/board.html`. WHEN `/specx:board` runs, THE SYSTEM SHALL copy the plugin page over `.specx/board/board.html`. | BOARD-D17 |
 | BOARD-R28 | Functional | WHEN the page opens, THE SYSTEM SHALL show the tasks of `board/tasks.js` with no folder prompt. WHILE the page is open, THE SYSTEM SHALL reload `tasks.js` every 2000 ms. | BOARD-D18 |
 | BOARD-R29 | Functional | WHEN the user saves a move, THE SYSTEM SHALL write `tasks.json` and `board/tasks.js` with the same data. | BOARD-D18 |
+| BOARD-R30 | Functional | WHEN the user clicks a task card or presses Enter on a focused card, THE SYSTEM SHALL open a read-only panel with the task fields and its log. | User, 2026-12-06: "do 1 and 2 and we will handle board exactly how ponytail does it" |
+| BOARD-R31 | Functional | THE SYSTEM SHALL show above the lanes the count of all tasks and the count of tasks in each status. | User, 2026-12-06: "do 1 and 2 and we will handle board exactly how ponytail does it" |
 | BOARD-R26 | Functional | THE SYSTEM SHALL open in a browser with no package, runtime, or server installed, and SHALL load no file from another address. | User, 2026-12-06: "the user can just use a browser to view it instead of requiring packages" |
 
 Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions also withdrew BOARD-R12 to BOARD-R24, BOARD-R27 to BOARD-R29, and BOARD-R33 of version 2, by BOARD-D13.
@@ -173,6 +175,24 @@ Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions al
 - Given one done task
 - When the user drags it into To do
 - Then `tasks.json` still shows `done`
+
+**BOARD-AC18** (proves BOARD-R31) · e2e
+
+- Given three tasks: two in To do and one in Done
+- When the page opens
+- Then the summary row shows 3 for Total, 2 for To do, and 1 for Done
+
+**BOARD-AC19** (proves BOARD-R30) · e2e
+
+- Given one in-progress task with files, a PR link, a dependency, and one log entry
+- When the user clicks the card
+- Then the panel shows the title, dependency, file, PR link, and log entry, and Escape closes it
+
+**BOARD-AC20** (proves BOARD-R30) · e2e
+
+- Given a focused card in To do
+- When the user presses Enter
+- Then the panel opens
 
 Withdrawn by BOARD-D14: the criteria that used `specx.py render` and the data element.
 
@@ -784,3 +804,4 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 11 | 2026-12-06 | The page moves to `.specx/board/board.html` (BOARD-D17 amended). The user shares the folder over the network. | user, "Keep the HTML in the .specx/board folder, i have shared the folder over the network so it will work for me" |
 | 12 | 2026-12-06 | The page shows `board/tasks.js` with no prompt, and each save writes it (BOARD-R28, BOARD-R29, BOARD-D18). | user, "Yes do it" |
 | 13 | 2026-12-06 | The page reads `board/tasks.js` in every case, and a save writes both files (BOARD-D18 amended, BOARD-R28). | user, "make the .js as the backend for the html which reads and updates the json" |
+| 14 | 2026-12-06 | The page shows a summary row of counts (BOARD-R31) and a read-only details panel for each card (BOARD-R30). | User, "do 1 and 2 and we will handle board exactly how ponytail does it" |

@@ -124,6 +124,32 @@
   details.cancelled summary::-webkit-details-marker { display: none; }
   details.cancelled .card { margin-top: 6px; }
 
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; }
+  .stat {
+    display: flex; align-items: baseline; gap: 6px; background: var(--column);
+    border-radius: var(--radius); padding: 6px 10px;
+  }
+  .stat-value { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: 12.5px; color: var(--muted-foreground); }
+  .stat.blocked .stat-value { color: var(--destructive); }
+
+  dialog.details {
+    border: 0; border-radius: calc(var(--radius) * 1.4); padding: 0; color: var(--foreground);
+    background: var(--card); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+    box-shadow: 0 12px 40px oklch(0 0 0 / 20%);
+  }
+  dialog.details::backdrop { background: oklch(0 0 0 / 35%); }
+  .details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 8px; }
+  .details-head h2 { margin: 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+  .details-body { padding: 4px 20px 20px; font-size: 13px; }
+  .details-body h3 { font-size: 13px; font-weight: 650; margin: 18px 0 6px; }
+  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  .facts dt { color: var(--muted-foreground); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .details-body ul, .details-body ol { margin: 0; padding-left: 18px; }
+  .details-body li { margin: 2px 0; overflow-wrap: anywhere; }
+  .details-body .log-time { font: 11.5px/1.5 var(--mono); color: var(--muted-foreground); margin-right: 6px; }
+
   .working { padding: 0 24px 24px; color: var(--muted-foreground); font-size: 13px; }
   .working strong { color: var(--foreground); font-weight: 600; }
   @media (max-width: 760px) {
@@ -147,8 +173,16 @@
   </div>
 </header>
 <div id="toast" role="status" aria-live="polite"></div>
+<section id="summary" class="summary" aria-label="Summary"></section>
 <main id="lanes" class="board" aria-label="Task board"></main>
 <div id="working" class="working"></div>
+<dialog id="details" class="details" aria-labelledby="details-title">
+  <div class="details-head">
+    <h2 id="details-title"></h2>
+    <button id="details-close" type="button">Close</button>
+  </div>
+  <div id="details-body" class="details-body"></div>
+</dialog>
 <script>
 (() => {
   "use strict";
@@ -352,6 +386,7 @@
     node.tabIndex = 0;
     node.dataset.id = task.id;
     node.setAttribute("aria-label", task.id);
+    node.addEventListener("click", () => openDetails(task.id));
     node.appendChild(el("div", "id", task.id + (task.milestone ? "  ·  " + task.milestone : "")));
     node.appendChild(el("div", "title", task.title || "(no title)"));
     if (task.agent) node.appendChild(el("div", "line", "Agent " + task.agent));
@@ -380,10 +415,102 @@
     for (const task of members) band.appendChild(cardNode(task));
     return band;
   }
+  // Summary row: the task count, then the count of each lane.
+  function drawSummary(tasks) {
+    const box = $("summary");
+    box.replaceChildren();
+    const items = [["Total", tasks.length, ""]];
+    for (const [status, label] of LANES) {
+      items.push([label, tasks.filter((t) => t.status === status).length, status === "blocked" ? "blocked" : ""]);
+    }
+    items.push(["Cancelled", tasks.filter((t) => t.status === "cancelled").length, ""]);
+    for (const [label, count, kind] of items) {
+      const item = el("div", kind ? "stat " + kind : "stat");
+      item.appendChild(el("span", "stat-value", count));
+      item.appendChild(el("span", "stat-label", label));
+      box.appendChild(item);
+    }
+  }
+
+  // Details panel: the fields of one task, read only. It refreshes with every redraw.
+  let openId = null;
+  function listNode(tag, items) {
+    const list = el(tag);
+    for (const item of items) list.appendChild(el("li", null, item));
+    return list;
+  }
+  function fact(list, label, value) {
+    list.appendChild(el("dt", null, label));
+    const dd = el("dd");
+    if (value instanceof Node) dd.appendChild(value);
+    else dd.textContent = value ? String(value) : "None";
+    list.appendChild(dd);
+  }
+  function detailsBody(task) {
+    const body = $("details-body");
+    body.replaceChildren();
+    $("details-title").textContent = task.id + " · " + (task.title || "(no title)");
+    const facts = el("dl", "facts");
+    fact(facts, "Status", task.status);
+    fact(facts, "Priority", priorityOf(task));
+    fact(facts, "Type", task.type);
+    fact(facts, "Milestone", task.milestone);
+    fact(facts, "Spec", task.spec);
+    fact(facts, "Agent", task.agent);
+    fact(facts, "Waits for", (task.depends_on || []).join(", "));
+    fact(facts, "Branch", task.branch);
+    const url = safeLink(task.pr);
+    if (url) {
+      const link = el("a", null, url);
+      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      fact(facts, "Pull request", link);
+    } else {
+      fact(facts, "Pull request", task.pr);
+    }
+    fact(facts, "Updated", task.updated);
+    body.appendChild(facts);
+    if ((task.files || []).length) {
+      body.appendChild(el("h3", null, "Files"));
+      body.appendChild(listNode("ul", task.files));
+    }
+    body.appendChild(el("h3", null, "Log"));
+    const log = (task.log || []).slice().reverse();
+    if (!log.length) {
+      body.appendChild(el("div", "empty", "No log entries."));
+      return;
+    }
+    const list = el("ol");
+    for (const entry of log) {
+      const text = typeof entry === "string" ? entry : entry.text || "";
+      const time = typeof entry === "string" ? "" : entry.time || "";
+      const item = el("li");
+      if (time) item.appendChild(el("span", "log-time", time));
+      item.appendChild(document.createTextNode(text));
+      list.appendChild(item);
+    }
+    body.appendChild(list);
+  }
+  function openDetails(id) {
+    const task = (data.tasks || []).find((t) => t.id === id);
+    if (!task) return;
+    openId = id;
+    detailsBody(task);
+    if (!$("details").open) $("details").showModal();
+  }
+  $("details-close").addEventListener("click", () => $("details").close());
+  $("details").addEventListener("close", () => { openId = null; });
+  function refreshDetails() {
+    if (!openId) return;
+    const task = (data.tasks || []).find((t) => t.id === openId);
+    if (task) detailsBody(task);
+    else $("details").close();
+  }
+
   function draw() {
     if (busy) { pendingDraw = true; return; }
     pendingDraw = false;
     const tasks = data.tasks || [];
+    drawSummary(tasks);
     const lanes = $("lanes");
     lanes.replaceChildren();
     for (const [status, label] of LANES) {
@@ -409,6 +536,7 @@
       working.appendChild(el("strong", null, "Working now: "));
       working.appendChild(document.createTextNode(busyTasks.map((t) => `${t.agent || "unassigned"} → ${t.id}`).join("   ")));
     }
+    refreshDetails();
   }
   function status(text) {
     $("status").textContent = text;
@@ -470,6 +598,11 @@
   const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
   $("lanes").addEventListener("keydown", async (event) => {
     const card = event.target.closest ? event.target.closest(".card") : null;
+    if (card && event.key === "Enter" && !event.altKey) {
+      // Stops the same Enter from pressing the Close button that receives focus.
+      event.preventDefault();
+      return openDetails(card.dataset.id);
+    }
     if (!card || !event.altKey || !ARROWS[event.key]) return;
     event.preventDefault();
     const task = data.tasks.find((t) => t.id === card.dataset.id);

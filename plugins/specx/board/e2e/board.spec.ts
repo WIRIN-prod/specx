@@ -266,3 +266,49 @@ test("AC17 writes board/tasks.js with the same data on every move", async ({ pag
   const data = JSON.parse(written.slice("window.SPECX_TASKS = ".length, -2));
   expect(data.tasks.find((t: { id: string }) => t.id === "AUTH-T2").priority).toBe("urgent");
 });
+
+test("AC18 shows the task count and the count of each status in the summary row", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T1", "todo", { priority: "medium", rank: 1 }),
+    task("AUTH-T2", "todo", { priority: "medium", rank: 2 }),
+    task("AUTH-T3", "done"),
+  ]));
+  await expect(page.locator("#summary .stat", { hasText: "Total" })).toContainText("3");
+  await expect(page.locator("#summary .stat", { hasText: "To do" })).toContainText("2");
+  await expect(page.locator("#summary .stat", { hasText: "Done" })).toContainText("1");
+});
+
+test("AC19 opens the details of a card with its fields and log", async ({ page }) => {
+  await openFolder(page, project([
+    task("AUTH-T0", "done"),
+    task("AUTH-T1", "in-progress", {
+      title: "Login form",
+      agent: "agent-1",
+      depends_on: ["AUTH-T0"],
+      files: ["src/login.ts"],
+      branch: "specx/auth-t1",
+      pr: "https://example.com/pull/7",
+      log: [{ time: "2026-12-01T10:00:00Z", text: "status: todo -> in-progress (agent)" }],
+    }),
+  ]));
+  await card(page, "AUTH-T1").click();
+  const dialog = page.locator("#details");
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#details-title")).toHaveText("AUTH-T1 · Login form");
+  await expect(dialog).toContainText("Waits for");
+  await expect(dialog).toContainText("AUTH-T0");
+  await expect(dialog).toContainText("src/login.ts");
+  await expect(dialog).toContainText("specx/auth-t1");
+  await expect(dialog.locator("a")).toHaveAttribute("href", "https://example.com/pull/7");
+  await expect(dialog).toContainText("status: todo -> in-progress (agent)");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("AC20 opens the details of a focused card with the Enter key", async ({ page }) => {
+  await openFolder(page, project([task("AUTH-T1", "todo", { priority: "medium", rank: 1 })]));
+  await card(page, "AUTH-T1").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#details")).toBeVisible();
+  await expect(page.locator("#details-title")).toContainText("AUTH-T1");
+});
