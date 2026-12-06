@@ -1,26 +1,23 @@
 ---
 name: board
-description: Open the SpecX board page in the browser to see the task list, its live status, and move tasks. Use for /specx:board.
+description: Build the SpecX task board page from tasks.json and open it in the browser. Use for /specx:board.
 ---
 
 # SpecX board
 
-Board opens the task board for this project. The page reads and writes `.specx/tasks.json`. It runs no server, so no command has to run first.
+Board builds the task board page from `.specx/tasks.json` and opens it. It changes no spec, no task, and no code. The page is read only.
 
 ## Steps
 
-1. Copy the current page into the project: `mkdir -p .specx/board && cp "${CLAUDE_PLUGIN_ROOT}/board/board.html" .specx/board/board.html`. The copy overwrites the old page, so the board always matches the plugin version.
-2. Write `.specx/board/tasks.js` from `.specx/tasks.json`, as rule §5 says. The text is `window.SPECX_TASKS = `, the same JSON, then `;`.
-3. Open `.specx/board/board.html` in the user's browser. Nothing else needs to run: no Python, no Node, and no package.
+1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/specx.py" --root . board`. Stop on any problem and show it. Run `/specx:init` first if `.specx` is missing.
+2. Open `.specx/board/board.html` in the user's browser.
    - Linux: run `xdg-open .specx/board/board.html`.
    - macOS: run `open .specx/board/board.html`.
    - If neither command exists, show the path and tell the user to open it.
-4. Tell the user that the page shows the tasks at once. To save a move, click "Open .specx folder" and choose this project's `.specx` folder. The browser asks once for permission to read and write it. The browser must run on the machine that holds the `.specx` folder.
-5. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
-6. Tell the user that the page reads `tasks.js` every 2 seconds. With the folder open, a move writes `tasks.json` and `tasks.js`.
+3. Read `.specx/tasks.json`. Show the count of tasks for each status, and the IDs of the tasks in progress and blocked.
+4. Tell the user to run `/specx:board` again after any change to `.specx/tasks.json`. The page does not refresh by itself.
 
 ## Rules for board
 
-- Board never moves a task by itself. Only the user moves a card in the page. Agents use `/specx:execute`, or edit `.specx/tasks.json` directly.
-- Board opens only the copy `.specx/board/board.html`.
-- Board never starts a server.
+- Board never changes a task. Use `/specx:execute`, or edit `.specx/tasks.json` directly and then run this skill again.
+- The page has no save control. Each build replaces `.specx/board/board.html`.

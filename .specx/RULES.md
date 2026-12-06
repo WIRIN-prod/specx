@@ -40,7 +40,7 @@ Agents never choose on the user's behalf, except for implementation details. Eve
 - Change a task by editing `.specx/tasks.json` directly. The LLM writes the file, and no Python code updates it. Set `updated` to the current UTC time, and add a `log` entry with the reason.
 - Check the list with `specx.py validate` after every change. Every referenced task, dependency, and spec must exist, and there must be no dependency cycles.
 - Keep `.specx/STATUS.md` current whenever a task, milestone, or decision changes, so the user can see what is happening, what is blocked, and which assumptions were made.
-- The board page, `.specx/board/board.html`, shows the data of `.specx/board/tasks.js`. After you change `.specx/tasks.json`, write `.specx/board/tasks.js` with the text `window.SPECX_TASKS = `, the same JSON as `tasks.json`, and `;`. The user opens the page to see which agent works on which task.
+- The board page, `.specx/board/board.html`, is built from `.specx/tasks.json`. After you change `.specx/tasks.json`, run `specx.py board` to build it again. The page has no edit controls.
 
 ## 6. Nothing moves without approval, except the build loop
 
@@ -102,9 +102,8 @@ Agents never choose on the user's behalf, except for implementation details. Eve
   settings.json               models for each role, question level, commit choice
   RULES.md                    these rules (also in CLAUDE.md and AGENTS.md)
   spec.md                     root spec: product, project-wide decisions, shared conventions
-  tasks.json                  every task, machine-readable; the board reads it
-  board/board.html            the board page, a copy made by the scaffold
-  board/tasks.js              the board data; a copy of tasks.json
+  tasks.json                  every task, machine-readable; the board page shows it
+  board/board.html            the board page, built from tasks.json by specx.py board
   STATUS.md                   where the project stands, for the user
   auth/spec.md                a phase or feature folder
   auth/login/spec.md          a feature; shared by its children

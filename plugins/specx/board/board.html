@@ -66,18 +66,9 @@
     transition: background-color 150ms ease;
   }
   button:hover { background: var(--accent); }
-  .file-button {
-    font-size: 13px; font-weight: 550; padding: 6px 12px; cursor: pointer;
-    border-radius: calc(var(--radius) * 0.8);
-  }
-  .file-button:hover { background: var(--accent); }
   button.primary { background: var(--foreground); color: var(--background); }
   button.primary:hover { opacity: .9; background: var(--foreground); }
 
-  #toast {
-    margin: 0 24px 8px; min-height: 0; color: var(--destructive); font-size: 13px; font-weight: 550;
-  }
-  #toast:empty { display: none; }
 
   .board {
     display: grid; grid-template-columns: repeat(7, minmax(220px, 1fr)); gap: 12px;
@@ -164,15 +155,9 @@
 <header>
   <div>
     <h1>SpecX board</h1>
-    <div id="status" class="meta-line">Loading…</div>
-  </div>
-  <div class="actions">
-    <button id="connect" class="primary" type="button" hidden>Open .specx folder</button>
-    <button id="allow" type="button" hidden>Allow saving</button>
-    <label class="file-button" id="open-file-label" hidden>Open tasks.json<input id="open-file" type="file" accept=".json,application/json" hidden></label>
+    <div id="status" class="meta-line">Read only. Built from .specx/tasks.json by specx.py board.</div>
   </div>
 </header>
-<div id="toast" role="status" aria-live="polite"></div>
 <section id="summary" class="summary" aria-label="Summary"></section>
 <main id="lanes" class="board" aria-label="Task board"></main>
 <div id="working" class="working"></div>
@@ -183,6 +168,7 @@
   </div>
   <div id="details-body" class="details-body"></div>
 </dialog>
+<script id="board-data" type="application/json">null</script>
 <script>
 (() => {
   "use strict";
@@ -191,17 +177,8 @@
     ["blocked", "Blocked"], ["in-review", "In review"], ["done", "Done"],
   ];
   const PRIORITIES = [["urgent", "Urgent"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]];
-  const REFRESH_MS = 2000;
-
-  let dir = null;          // FileSystemDirectoryHandle of the .specx folder
-  let data = null;         // the parsed tasks.json
-  let lastScriptText = null; // the last board/tasks.js data drawn, as text
-  let scriptLoading = false;
-  let lastSeen = null;     // lastModified of the file we last read or wrote
-  let busy = false;        // true while a drag or a save runs; the page does not redraw then
-  let pendingDraw = false;
-
   const $ = (id) => document.getElementById(id);
+  let data = null; // the tasks, embedded in the page by specx.py board
 
   function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -210,7 +187,7 @@
     return node;
   }
 
-  // ----- task rules (the same as specx.py) -----
+  // ----- task rules (the same order as specx.py) -----
   const priorityOf = (t) => t.priority || "medium";
   function rankOrder(list) {
     return list
@@ -233,156 +210,17 @@
     return status === "done" ? newestFirst(members) : rankOrder(members);
   }
   const safeLink = (v) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
-
-  // Band move (BOARD-R10, R11): renumber the old band, insert at the position, renumber the new band.
-  function bandMove(tasks, id, priority, rank) {
-    const task = tasks.find((t) => t.id === id);
-    bandOf(tasks, task.status, priorityOf(task)).filter((t) => t !== task).forEach((t, i) => (t.rank = i + 1));
-    const members = bandOf(tasks, task.status, priority).filter((t) => t !== task);
-    if (rank < 1 || rank > members.length + 1) throw new Error("rank is out of range.");
-    members.splice(rank - 1, 0, task);
-    task.priority = priority;
-    members.forEach((t, i) => (t.rank = i + 1));
-  }
-  // Queue move (BOARD-D9): keep the priority, append to the To do band, renumber the draft band.
-  function queueMove(tasks, id) {
-    const task = tasks.find((t) => t.id === id);
-    const pri = priorityOf(task);
-    const count = bandOf(tasks, "todo", pri).length;
-    bandOf(tasks, "draft", pri).filter((t) => t !== task).forEach((t, i) => (t.rank = i + 1));
-    task.rank = count + 1;
-    task.status = "todo";
+  function linkNode(url) {
+    const link = el("a", null, url);
+    link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    return link;
   }
 
-  // ----- files -----
-  async function readTasks() {
-    const handle = await dir.getFileHandle("tasks.json");
-    const file = await handle.getFile();
-    if (file.lastModified === lastSeen) return false;
-    data = JSON.parse(await file.text());
-    lastSeen = file.lastModified;
-    return true;
-  }
-  // A script tag loads board/tasks.js from a local page with no prompt. The new tag forces a reload.
-  function loadScriptData() {
-    return new Promise((resolve) => {
-      const script = document.createElement("script");
-      window.SPECX_TASKS = undefined;
-      script.src = "tasks.js?t=" + Date.now();
-      script.onload = () => { script.remove(); resolve(window.SPECX_TASKS || null); };
-      script.onerror = () => { script.remove(); resolve(null); };
-      document.body.appendChild(script);
-    });
-  }
-  async function pollScript() {
-    if (busy || scriptLoading) return;
-    scriptLoading = true;
-    try {
-      const next = await loadScriptData();
-      if (!next) return;
-      const text = JSON.stringify(next);
-      if (text === lastScriptText) return;
-      lastScriptText = text;
-      data = next;
-      draw();
-      status(dir ? `Live · ${dir.name} · updated ${stamp()}` : `Showing board/tasks.js · updated ${stamp()}`);
-    } finally {
-      scriptLoading = false;
-    }
-  }
-  async function writeTasks(next) {
-    const handle = await dir.getFileHandle("tasks.json");
-    const writable = await handle.createWritable();
-    await writable.write(JSON.stringify(next, null, 2) + "\n");
-    await writable.close();
-    lastSeen = (await handle.getFile()).lastModified;
-    data = next;
-    // The board script copy keeps the same data, so the page can show it with no prompt.
-    const boardDir = await dir.getDirectoryHandle("board", { create: true });
-    const js = await boardDir.getFileHandle("tasks.js", { create: true });
-    const jsWritable = await js.createWritable();
-    await jsWritable.write("window.SPECX_TASKS = " + JSON.stringify(next, null, 2) + ";\n");
-    await jsWritable.close();
-    lastScriptText = JSON.stringify(next);
-  }
-  async function specApproved(specPath) {
-    try {
-      const parts = String(specPath).split("/");
-      const name = parts.pop();
-      let folder = dir;
-      for (const part of parts) folder = await folder.getDirectoryHandle(part);
-      const text = await (await (await folder.getFileHandle(name)).getFile()).text();
-      const lines = text.split(/\r?\n/);
-      if (lines[0].trim() !== "---") return false;
-      const end = lines.findIndex((line, i) => i > 0 && line.trim() === "---");
-      return end > 0 && lines.slice(1, end).some((line) => line.trim() === "status: approved");
-    } catch {
-      return false;
-    }
-  }
-
-  // ----- moves -----
-  function toast(message) {
-    $("toast").textContent = message || "";
-  }
-  function refusal(task, targetStatus) {
-    if (task.status === "done" || task.status === "cancelled") return "Done and cancelled tasks do not move.";
-    if (targetStatus === task.status) return null;
-    if (task.status === "draft" && targetStatus === "todo") return null;
-    return "Status changes use the command line.";
-  }
-  async function move(id, target) {
-    const task = data.tasks.find((t) => t.id === id);
-    if (!task) return;
-    if (!dir) return toast("Saving needs Chrome or Edge and a .specx folder.");
-    const message = refusal(task, target.status);
-    if (message) return toast(message);
-    if (task.status === "draft" && target.status === "todo") {
-      if (!(await specApproved(task.spec))) {
-        return toast("Only a draft task with an approved spec can move to To do.");
-      }
-    }
-    const next = structuredClone(data);
-    try {
-      if (task.status === "draft" && target.status === "todo") queueMove(next.tasks, id);
-      else bandMove(next.tasks, id, target.priority, target.index + 1);
-    } catch (error) {
-      return toast(error.message);
-    }
-    const stamp = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-    for (const before of data.tasks) {
-      const after = next.tasks.find((t) => t.id === before.id);
-      const changes = [];
-      for (const field of ["status", "priority", "rank"]) {
-        const a = field === "priority" ? priorityOf(before) : before[field];
-        const b = field === "priority" ? priorityOf(after) : after[field];
-        if (a !== b) changes.push(`${field}: ${a == null ? "none" : a} -> ${b}`);
-      }
-      if (changes.length) {
-        after.updated = stamp;
-        after.log = [...(after.log || []), ...changes.map((text) => ({ time: stamp, text: `${text} (board)` }))];
-      }
-    }
-    busy = true;
-    try {
-      // Re-read first: the LLM may have written the file since the last poll.
-      if (await readTasks()) throw new Error("tasks.json changed. Drag the task again.");
-      await writeTasks(next);
-      toast("");
-    } catch (error) {
-      toast("The board could not save the change: " + error.message);
-    } finally {
-      busy = false;
-    }
-    draw();
-  }
-
-  // ----- drawing -----
+  // ----- cards, lanes, summary -----
   function cardNode(task) {
     const classes = ["card"];
     if (task.status === "blocked") classes.push("blocked");
     const node = el("article", classes.join(" "));
-    node.draggable = true;
     node.tabIndex = 0;
     node.dataset.id = task.id;
     node.setAttribute("aria-label", task.id);
@@ -394,9 +232,7 @@
     const url = safeLink(task.pr);
     if (url) {
       const line = el("div", "line");
-      const link = el("a", null, "Pull request");
-      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
-      line.appendChild(link);
+      line.appendChild(linkNode(url));
       node.appendChild(line);
     } else if (task.pr) {
       node.appendChild(el("div", "line", "PR " + task.pr));
@@ -411,8 +247,7 @@
     head.appendChild(el("span", "dot " + priority));
     head.appendChild(document.createTextNode(label));
     band.appendChild(head);
-    const members = bandOf(tasks, status, priority);
-    for (const task of members) band.appendChild(cardNode(task));
+    for (const task of bandOf(tasks, status, priority)) band.appendChild(cardNode(task));
     return band;
   }
   // Summary row: the task count, then the count of each lane.
@@ -433,13 +268,8 @@
     }
   }
 
-  // Details panel: the fields of one task, read only. It refreshes with every redraw.
+  // ----- details panel: the fields and the log of one task, read only -----
   let openId = null;
-  function listNode(tag, items) {
-    const list = el(tag);
-    for (const item of items) list.appendChild(el("li", null, item));
-    return list;
-  }
   function fact(list, label, value) {
     list.appendChild(el("dt", null, label));
     const dd = el("dd");
@@ -461,18 +291,14 @@
     fact(facts, "Waits for", (task.depends_on || []).join(", "));
     fact(facts, "Branch", task.branch);
     const url = safeLink(task.pr);
-    if (url) {
-      const link = el("a", null, url);
-      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
-      fact(facts, "Pull request", link);
-    } else {
-      fact(facts, "Pull request", task.pr);
-    }
+    fact(facts, "Pull request", url ? linkNode(url) : task.pr);
     fact(facts, "Updated", task.updated);
     body.appendChild(facts);
     if ((task.files || []).length) {
       body.appendChild(el("h3", null, "Files"));
-      body.appendChild(listNode("ul", task.files));
+      const files = el("ul");
+      for (const file of task.files) files.appendChild(el("li", null, file));
+      body.appendChild(files);
     }
     body.appendChild(el("h3", null, "Log"));
     const log = (task.log || []).slice().reverse();
@@ -498,8 +324,6 @@
     detailsBody(task);
     if (!$("details").open) $("details").showModal();
   }
-  $("details-close").addEventListener("click", () => $("details").close());
-  $("details").addEventListener("close", () => { openId = null; });
   function refreshDetails() {
     if (!openId) return;
     const task = (data.tasks || []).find((t) => t.id === openId);
@@ -508,8 +332,6 @@
   }
 
   function draw() {
-    if (busy) { pendingDraw = true; return; }
-    pendingDraw = false;
     const tasks = data.tasks || [];
     drawSummary(tasks);
     const lanes = $("lanes");
@@ -539,186 +361,27 @@
     }
     refreshDetails();
   }
-  function status(text) {
-    $("status").textContent = text;
-  }
-  function stamp() {
-    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  }
 
-  // ----- drag and keyboard -----
-  let dragging = null;
-  function bandUnder(event) {
-    const target = event.target.closest ? event.target.closest(".band") : null;
-    return target;
-  }
-  function dropIndex(band, y, skipId) {
-    const centres = [...band.querySelectorAll(".card")].filter((c) => c.dataset.id !== skipId).map((c) => {
-      const box = c.getBoundingClientRect();
-      return box.top + box.height / 2;
-    });
-    return centres.filter((c) => y > c).length;
-  }
-  function clearOver() {
-    document.querySelectorAll(".band.over").forEach((b) => b.classList.remove("over"));
-  }
-  $("lanes").addEventListener("dragstart", (event) => {
-    const card = event.target.closest(".card");
-    if (!card) return;
-    dragging = card.dataset.id;
-    busy = true;
-    card.classList.add("dragging");
-    event.dataTransfer.setData("text/plain", dragging);
-    event.dataTransfer.effectAllowed = "move";
-  });
-  $("lanes").addEventListener("dragover", (event) => {
-    const band = bandUnder(event);
-    if (!band || !dragging) return;
-    event.preventDefault();
-    if (!band.classList.contains("over")) { clearOver(); band.classList.add("over"); }
-  });
-  $("lanes").addEventListener("drop", async (event) => {
-    const band = bandUnder(event);
-    if (!band || !dragging) return;
-    event.preventDefault();
-    const id = dragging;
-    const index = dropIndex(band, event.clientY, id);
-    clearOver();
-    dragging = null;
-    busy = false;
-    document.querySelectorAll(".card.dragging").forEach((c) => c.classList.remove("dragging"));
-    await move(id, { status: band.dataset.status, priority: band.dataset.priority, index });
-  });
-  $("lanes").addEventListener("dragend", () => {
-    dragging = null;
-    busy = false;
-    clearOver();
-    document.querySelectorAll(".card.dragging").forEach((c) => c.classList.remove("dragging"));
-    if (pendingDraw) draw();
-  });
-  const ARROWS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-  $("lanes").addEventListener("keydown", async (event) => {
+  // Enter on a focused card opens its details. The page has no other input.
+  $("lanes").addEventListener("keydown", (event) => {
     const card = event.target.closest ? event.target.closest(".card") : null;
-    if (card && event.key === "Enter" && !event.altKey) {
-      // Stops the same Enter from pressing the Close button that receives focus.
-      event.preventDefault();
-      return openDetails(card.dataset.id);
-    }
-    if (!card || !event.altKey || !ARROWS[event.key]) return;
+    if (!card || event.key !== "Enter" || event.altKey) return;
+    // Stops the same Enter from pressing the Close button that receives focus.
     event.preventDefault();
-    const task = data.tasks.find((t) => t.id === card.dataset.id);
-    if (!task) return;
-    const refused = refusal(task, task.status);
-    if (refused) return toast(refused);
-    const pri = priorityOf(task);
-    const band = bandOf(data.tasks, task.status, pri);
-    const at = band.indexOf(task);
-    const direction = ARROWS[event.key];
-    if (direction === "up" || direction === "down") {
-      const to = direction === "up" ? at - 1 : at + 1;
-      if (to < 0 || to >= band.length) return;
-      return move(task.id, { status: task.status, priority: pri, index: to });
-    }
-    const levels = PRIORITIES.map((p) => p[0]);
-    const next = levels[levels.indexOf(pri) + (direction === "left" ? -1 : 1)];
-    if (!next) return;
-    const size = bandOf(data.tasks, task.status, next).filter((t) => t !== task).length;
-    return move(task.id, { status: task.status, priority: next, index: Math.min(at, size) });
+    openDetails(card.dataset.id);
   });
+  $("details-close").addEventListener("click", () => $("details").close());
+  $("details").addEventListener("close", () => { openId = null; });
 
-  // ----- connecting to the folder -----
-  function openDb() {
-    return new Promise((resolve, reject) => {
-      const request = indexedDB.open("specx-board", 1);
-      request.onupgradeneeded = () => request.result.createObjectStore("handles");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+  // The data is in the page itself, so the page needs no file read and no network request.
+  try {
+    data = JSON.parse($("board-data").textContent);
+  } catch {
+    data = null;
   }
-  async function saveHandle(handle) {
-    try {
-      const db = await openDb();
-      db.transaction("handles", "readwrite").objectStore("handles").put(handle, "specx");
-    } catch { /* the browser may refuse; the user picks the folder again */ }
-  }
-  async function loadHandle() {
-    try {
-      const db = await openDb();
-      return await new Promise((resolve) => {
-        const request = db.transaction("handles").objectStore("handles").get("specx");
-        request.onsuccess = () => resolve(request.result || null);
-        request.onerror = () => resolve(null);
-      });
-    } catch {
-      return null;
-    }
-  }
-  async function connect(handle) {
-    dir = handle;
-    await readTasks();
-    await saveHandle(handle);
-    $("connect").hidden = true;
-    $("allow").hidden = true;
-    status(`Live · ${dir.name} · checked ${stamp()}`);
-    draw();
-  }
-  // board/tasks.js is the data source of the page in every case. The folder is needed only to save.
-  async function poll() {
-    try {
-      await pollScript();
-    } catch (error) {
-      status("Could not read board/tasks.js: " + error.message);
-    }
-  }
-
-  async function start() {
-    await pollScript();
-    setInterval(poll, REFRESH_MS);
-    if (!("showDirectoryPicker" in window)) {
-      if (!data) status("Read only. Saving needs Chrome or Edge. Open a tasks.json file to view the board.");
-      $("open-file-label").hidden = false;
-      $("open-file").addEventListener("change", async () => {
-        const file = $("open-file").files[0];
-        if (!file) return;
-        try {
-          data = JSON.parse(await file.text());
-          draw();
-          status(`Read only · ${file.name}`);
-        } catch (error) {
-          toast("Could not read the file: " + error.message);
-        }
-      });
-      return;
-    }
-    $("connect").hidden = false;
-    $("connect").addEventListener("click", async () => {
-      try {
-        const handle = await window.showDirectoryPicker({ mode: "readwrite", id: "specx" });
-        await connect(handle);
-      } catch (error) {
-        if (error.name !== "AbortError") toast("Could not open the folder: " + error.message);
-      }
-    });
-    const saved = await loadHandle();
-    if (saved) {
-      const permission = await saved.queryPermission({ mode: "readwrite" });
-      if (permission === "granted") {
-        await connect(saved);
-      } else {
-        $("connect").hidden = true;
-        $("allow").hidden = false;
-        status("Allow saving to continue.");
-        $("allow").addEventListener("click", async () => {
-          if ((await saved.requestPermission({ mode: "readwrite" })) === "granted") await connect(saved);
-        });
-      }
-    } else if (!data) {
-      status("Open the .specx folder of this project to view and change the board.");
-    }
-  }
-
-  if (typeof document !== "undefined" && !window.__specxNoStart) start();
-  window.SpecxBoard = { bandOf, bandMove, queueMove, rankOrder, safeLink, refusal };
+  if (data && Array.isArray(data.tasks)) draw();
+  else $("status").textContent = "No board data. Run specx.py board to build this page.";
+  window.SpecxBoard = { bandOf, rankOrder, safeLink };
 })();
 </script>
 </body>

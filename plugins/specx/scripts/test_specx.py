@@ -194,28 +194,47 @@ class CliTest(unittest.TestCase):
             run(root, "task", "set", "AUTH-T1", "--status", "done")
         self.assertEqual(read_tasks(root)[0]["status"], "todo")
 
-    def test_scaffold_puts_the_board_page_next_to_tasks_json(self):
+    def test_scaffold_builds_the_board_page_from_tasks_json(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
         run(root, "scaffold")
-        copied = read_text(os.path.join(root, ".specx", "board", "board.html"))
-        self.assertEqual(copied, read_text(os.path.join(PLUGIN, "board", "board.html")))
-        self.assertTrue(os.path.exists(os.path.join(root, ".specx", "tasks.json")))
+        html = read_text(os.path.join(root, ".specx", "board", "board.html"))
+        tasks = json.loads(read_text(os.path.join(root, ".specx", "tasks.json")))
+        self.assertEqual(json.loads(specx.BOARD_DATA_RE.search(html).group(1)), tasks)
 
-    def test_validate_checks_board_js_against_tasks_json(self):
+    def test_board_command_writes_the_page_and_validate_checks_it(self):
         root = make_project([task("AUTH-T1", "todo")])
-        os.makedirs(os.path.join(root, ".specx", "board"))
-        path = os.path.join(root, ".specx", "board", "tasks.js")
-        data = json.loads(read_text(os.path.join(root, ".specx", "tasks.json")))
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("window.SPECX_TASKS = " + json.dumps(data, indent=2) + ";\n")
+        code, out, err = run(root, "board")
+        self.assertEqual(code, 0, err)
+        self.assertIn("board/board.html", out)
         code, _, err = run(root, "validate")
         self.assertEqual(code, 0, err)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write('window.SPECX_TASKS = {"version": 1, "tasks": []};\n')
+        data = json.loads(read_text(os.path.join(root, ".specx", "tasks.json")))
+        data["tasks"][0]["title"] = "Changed after the build"
+        with open(os.path.join(root, ".specx", "tasks.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
         code, _, err = run(root, "validate")
         self.assertEqual(code, 1)
-        self.assertIn("board/tasks.js is out of date with tasks.json", err)
+        self.assertIn("board/board.html is out of date with tasks.json", err)
+
+    def test_board_command_escapes_markup_in_task_text(self):
+        root = make_project([task("AUTH-T1", "todo")])
+        data = json.loads(read_text(os.path.join(root, ".specx", "tasks.json")))
+        data["tasks"][0]["title"] = "</script><b>x</b> & more"
+        with open(os.path.join(root, ".specx", "tasks.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        self.assertEqual(run(root, "board")[0], 0)
+        html = read_text(os.path.join(root, ".specx", "board", "board.html"))
+        self.assertNotIn("</script><b>", html)
+        match = specx.BOARD_DATA_RE.search(html)
+        self.assertEqual(json.loads(match.group(1))["tasks"][0]["title"], "</script><b>x</b> & more")
+
+    def test_board_command_refuses_invalid_tasks(self):
+        root = make_project([task("AUTH-T1", "nonsense")])
+        code, _, err = run(root, "board")
+        self.assertEqual(code, 1)
+        self.assertIn("unknown status", err)
+        self.assertFalse(os.path.exists(os.path.join(root, ".specx", "board", "board.html")))
 
     def test_render_command_is_gone(self):
         root = make_project([task("AUTH-T1", "done", files=[])])
@@ -225,20 +244,22 @@ class CliTest(unittest.TestCase):
 
 
 class BoardPageTest(unittest.TestCase):
-    # The board is one HTML file. It has no server and makes no network requests.
+    # The board is one HTML page. Specx.py board fills its data slot. The page has no server and makes no network requests.
     PAGE = os.path.join(PLUGIN, "board", "board.html")
 
     def page(self):
         with open(self.PAGE, encoding="utf-8") as f:
             return f.read()
 
-    def test_page_reads_and_writes_tasks_json_through_the_folder_handle(self):
+    def test_page_has_one_data_slot_and_the_title(self):
         html = self.page()
         self.assertIn("<title>SpecX board</title>", html)
-        self.assertIn("showDirectoryPicker", html)
-        self.assertIn('getFileHandle("tasks.json")', html)
-        self.assertIn("createWritable", html)
-        self.assertIn("REFRESH_MS = 2000", html)
+        self.assertEqual(html.count(specx.BOARD_DATA_EMPTY), 1)
+
+    def test_page_reads_no_file_and_offers_no_save(self):
+        html = self.page()
+        for token in ("showDirectoryPicker", "board/tasks.js", "createWritable", "setInterval", "IndexedDB", "draggable"):
+            self.assertNotIn(token, html)
 
     def test_page_makes_no_network_requests(self):
         html = self.page()
@@ -250,11 +271,6 @@ class BoardPageTest(unittest.TestCase):
         for token in ("<script src", "<link ", "@import", 'src="http', 'href="http', "src='http", "href='http"):
             self.assertNotIn(token, html)
         self.assertNotIn("<script type=\"module\"", html)
-
-    def test_page_keeps_the_board_rules(self):
-        html = self.page()
-        self.assertIn("Only a draft task with an approved spec can move to To do.", html)
-        self.assertIn("Done and cancelled tasks do not move.", html)
 
 
 class SkillTest(unittest.TestCase):

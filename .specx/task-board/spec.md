@@ -2,7 +2,7 @@
 id: BOARD
 title: Task board
 status: draft
-version: 14
+version: 15
 parent: ROOT
 depends_on: []
 ---
@@ -86,9 +86,13 @@ Observed at version 6, on branch `specx/board-html`.
 | BOARD-R29 | Functional | WHEN the user saves a move, THE SYSTEM SHALL write `tasks.json` and `board/tasks.js` with the same data. | BOARD-D18 |
 | BOARD-R30 | Functional | WHEN the user clicks a task card or presses Enter on a focused card, THE SYSTEM SHALL open a read-only panel with the task fields and its log. | User, 2026-12-06: "do 1 and 2 and we will handle board exactly how ponytail does it" |
 | BOARD-R31 | Functional | THE SYSTEM SHALL show above the lanes the count of all tasks and the count of tasks in each status. | User, 2026-12-06: "do 1 and 2 and we will handle board exactly how ponytail does it" |
+| BOARD-R32 | Functional | WHEN `specx.py board` runs, THE SYSTEM SHALL validate `tasks.json`, and SHALL write `.specx/board/board.html` with the tasks in it. | BOARD-D19 |
+| BOARD-R34 | Functional | THE SYSTEM SHALL show the board page with no save control, and SHALL NOT write any file from the page. | BOARD-D19 |
 | BOARD-R26 | Functional | THE SYSTEM SHALL open in a browser with no package, runtime, or server installed, and SHALL load no file from another address. | User, 2026-12-06: "the user can just use a browser to view it instead of requiring packages" |
 
 Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions also withdrew BOARD-R12 to BOARD-R24, BOARD-R27 to BOARD-R29, and BOARD-R33 of version 2, by BOARD-D13.
+
+Withdrawn by BOARD-D19: BOARD-R18, BOARD-R20, BOARD-R21, BOARD-R22, BOARD-R28, and BOARD-R29. The page no longer reads `tasks.js`, no longer polls, and no longer writes files.
 
 ## 5. Acceptance criteria
 
@@ -193,6 +197,8 @@ Withdrawn by BOARD-D14: BOARD-R12, BOARD-R13, and BOARD-R15. Earlier versions al
 - Given a focused card in To do
 - When the user presses Enter
 - Then the panel opens
+
+Withdrawn by BOARD-D19: BOARD-AC7 to BOARD-AC11, BOARD-AC13, and BOARD-AC14. The page makes no moves and reads no file at run time. The Playwright tests AC1 to AC8, AC18, AC19, and AC20 cover the read-only page.
 
 Withdrawn by BOARD-D14: the criteria that used `specx.py render` and the data element.
 
@@ -557,6 +563,13 @@ Board decisions ROOT-D60 to ROOT-D78 are answered in [the root spec](../spec.md)
 - **Answer:** "Replace it in a new PR" (user, 2026-12-05). Selected: option 1.
 - **Affects:** BOARD-T9
 
+### BOARD-D19: The board page is built from tasks.json and is read only
+
+- **Question:** How should the board get its data, and should it still save moves? Options: (1) a generated read-only page, (2) a generated page that keeps drag moves through the File System Access API, (3) keep the current page and copy only its visual design.
+- **Answer:** "Generated, read-only page (Recommended for a Ponytail copy)" (user, 2026-12-06). Earlier, the user wrote: "handle board exactly how ponytail does it" and "copy and replace ours with it" (user, 2026-12-06).
+- **Effect:** `specx.py board` builds `.specx/board/board.html` from `tasks.json`. The data is embedded in the page. The page has no polling, no `tasks.js`, and no save. Rule §5 changes to match. Withdrawn: BOARD-R18, BOARD-R20, BOARD-R21, BOARD-R22, BOARD-R28, BOARD-R29. Added: BOARD-R32, BOARD-R34.
+- **Assumption (agent):** The generator reads the `board-data` slot of the plugin template. It escapes `<`, `>`, and `&` as JSON Unicode escapes, so task text cannot end the script element.
+
 ## 10. Milestones
 
 | ID | Goal | Done when | Tasks |
@@ -805,3 +818,4 @@ Not checked: the real folder picker in Chrome and Edge (§6.9). Firefox and Safa
 | 12 | 2026-12-06 | The page shows `board/tasks.js` with no prompt, and each save writes it (BOARD-R28, BOARD-R29, BOARD-D18). | user, "Yes do it" |
 | 13 | 2026-12-06 | The page reads `board/tasks.js` in every case, and a save writes both files (BOARD-D18 amended, BOARD-R28). | user, "make the .js as the backend for the html which reads and updates the json" |
 | 14 | 2026-12-06 | The page shows a summary row of counts (BOARD-R31) and a read-only details panel for each card (BOARD-R30). | User, "do 1 and 2 and we will handle board exactly how ponytail does it" |
+| 15 | 2026-12-06 | The page is built by `specx.py board` from `tasks.json`, with the data embedded and no save (BOARD-D19, BOARD-R32, BOARD-R34). Moves and live reload are withdrawn. | user, "Generated, read-only page (Recommended for a Ponytail copy)" |
