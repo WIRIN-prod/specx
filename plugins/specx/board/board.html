@@ -421,7 +421,8 @@
     box.replaceChildren();
     const items = [["Total", tasks.length, ""]];
     for (const [status, label] of LANES) {
-      items.push([label, tasks.filter((t) => t.status === status).length, status === "blocked" ? "blocked" : ""]);
+      const count = tasks.filter((t) => t.status === status).length;
+      items.push([label, count, status === "blocked" && count > 0 ? "blocked" : ""]);
     }
     items.push(["Cancelled", tasks.filter((t) => t.status === "cancelled").length, ""]);
     for (const [label, count, kind] of items) {
